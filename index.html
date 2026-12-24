@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Origami vs. the Rain</title>
+<meta name="description" content="Steer a paper crane down a wet windowsill, dodge the rain and reach the jar at the far end. A 3D browser dodging game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Antique&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" role="application" tabindex="0" aria-label="A paper crane sliding along a windowsill in the rain. Move with the left and right arrow keys, or drag."></canvas>
+<div id="veil"></div>
+
+<div id="hud" hidden>
+  <div id="meter"><span><b id="dry">100</b>% dry</span>
+    <svg id="wings" viewBox="0 0 120 46" role="img" aria-label="How wet each wing is">
+      <path id="wl" d="M56 26 4 6l30 30z"/><path id="wr" d="M64 26 116 6 86 36z"/><path class="bod" d="M60 4l7 22-7 16-7-16z"/>
+    </svg></div>
+  <div id="togo"><b id="left">300</b> cm to go</div>
+  <div id="track"><i id="fill"></i></div>
+</div>
+<div id="corner"><button id="pause" type="button" hidden>Pause</button><button id="mute" type="button" aria-pressed="false">Sound on</button></div>
+<div id="call" aria-live="polite"><strong id="callName"></strong><span id="callTip"></span></div>
+<div id="hint" hidden>← → or drag</div>
+
+<main id="menu">
+  <h1>Origami<br>vs.<br>the Rain</h1>
+  <section>
+    <p id="lead">Three metres of wet windowsill. One dry jar at the far end.</p>
+    <div id="storms" role="radiogroup" aria-label="Choose a storm"></div>
+    <button id="start" class="go" type="button">Start</button>
+    <div id="practice"><span>Practise from</span><div id="froms" role="radiogroup" aria-label="Start distance in cm"></div></div>
+    <p id="best"></p>
+  </section>
+</main>
+
+<div id="end" hidden role="dialog" aria-labelledby="endTitle">
+  <h2 id="endTitle"></h2><p id="endText"></p>
+  <button id="again" class="go" type="button">Try again</button><button id="back" type="button">Change storm</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="sim.js"></script>
+<script src="world.js"></script>
+<script src="sound.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
