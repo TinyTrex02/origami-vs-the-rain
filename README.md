@@ -2,7 +2,7 @@
 
 A 3D browser dodging game. You are a paper crane sliding along a wooden windowsill in a storm, trying to reach a glass jar 300 cm away before you turn to pulp.
 
-**[Play it in your browser](https://tinytrex02.github.io/origami-vs-the-rain/)**
+**Play it here: [tinytrex02.github.io/origami-vs-the-rain](https://tinytrex02.github.io/origami-vs-the-rain/)**
 
 ![The crane dodging a curtain of rain](docs/screenshot.jpg)
 
