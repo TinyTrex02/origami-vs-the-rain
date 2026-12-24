@@ -49,4 +49,4 @@ node tools/balance.js
 
 ## Credits
 
-Inspired by [Zangeki Tofu](https://zangeki-tofu.kumao.app) by Kumao. Built with [Three.js](https://threejs.org).
+Built with [Three.js](https://threejs.org).
