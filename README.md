@@ -2,9 +2,11 @@
 
 A 3D browser dodging game. You are a paper crane sliding along a wooden windowsill in a storm, trying to reach a glass jar 300 cm away before you turn to pulp.
 
+**[Play it in your browser](https://tinytrex02.github.io/origami-vs-the-rain/)**
+
 ![The crane dodging a curtain of rain](docs/screenshot.jpg)
 
-## Play
+## Run locally
 
 The game is static files with no build step. Serve the folder and open it in a browser:
 
@@ -13,6 +15,8 @@ python3 -m http.server 8000
 ```
 
 Then go to http://localhost:8000. An internet connection is needed for Three.js and the fonts, which load from CDNs.
+
+## Controls
 
 | Action | Control |
 | --- | --- |
