@@ -5,12 +5,12 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   const SECTIONS = [
-    { name: 'A ghost!', tip: 'Slide clear of its water. Only the white mark can be hit.' },
-    { name: 'Ganging up', tip: 'They block one side. Slip round to the other.' },
-    { name: 'Big breath', tip: 'The big ghost blows. Steer against the arrows.' },
-    { name: 'Shoulder to shoulder', tip: 'One ghost is always missing. Go there.' },
-    { name: 'Peekaboo', tip: 'They hide and the water fades. Remember the gap.' },
-    { name: 'The big ghost', tip: 'It has joined the line. Flap its water right back!' }
+    { name: 'It sees you', tip: 'Slide clear of the water. Only the white mark can be hit.' },
+    { name: 'Half flooded', tip: 'It floods one side. Slip round to the other.' },
+    { name: 'Big breath', tip: 'It blows. Steer against the arrows.' },
+    { name: 'Walls of water', tip: 'Every wall has one gap. Go there.' },
+    { name: 'Lamps out', tip: 'The water fades as it gets close. Remember the gap.' },
+    { name: 'Full fury', tip: 'Giant shots and wall after wall. Flap them right back!' }
   ];
   // speed = how fast rain comes down the sill, gap = half width of a safe gap, pace = time between sheets,
   // harm = how much a hit soaks, dim = how visible rain stays with the lamps out, guide = light the safe gap, stars = how many charge a flap
@@ -19,11 +19,11 @@
     storm: { name: 'Storm', note: 'Hard', speed: 6, gap: 0.5, pace: 0.84, harm: 1, wind: 1.1, dim: 0.1, guide: false, stars: 4 },
     typhoon: { name: 'Typhoon', note: 'Very hard', speed: 8.2, gap: 0.43, pace: 0.62, harm: 1.2, wind: 1.35, dim: 0, guide: false, stars: 5 }
   };
-  // Ghosts hover VIEW units ahead and puff up for CHARGE seconds before they fire.
-  const VIEW = 9.5, WALL = 2.05, CHARGE = 0.5;
+  // The ghost winds up and throws; CHARGE seconds later the water lands VIEW units ahead and starts rolling.
+  const VIEW = 9.5, WALL = 2.05, CHARGE = 0.85;
 
-  // How many balls (and ghosts) it takes to fill a span.
-  const balls = w => Math.max(1, Math.round(w / 0.74));
+  // How many balls it takes to fill a span.
+  const balls = w => Math.max(1, Math.round(w / 0.56));
 
   class Sim {
     constructor(storm = 'shower', from = 0, rnd = Math.random) {
@@ -50,19 +50,19 @@
       const p = this.sheets.at(-1);
       this.stars.push({ x: clamp(x, -1.5, 1.5), at: p.at + wait, fire: p.fire + wait, v: p.v });
     }
-    // Spend a full charge: every ball in the air goes back and pops the ghost that threw it.
+    // Spend a full charge: every ball in the air goes back and hits the ghost.
     flap() {
       if (this.over || this.charge < this.cfg.stars) return false;
       const back = this.sheets.filter(p => !p.landed);
       this.sheets = this.sheets.filter(p => p.landed);
-      const pops = Math.min(6, back.reduce((n, p) => n + (p.big ? 3 : p.spans.reduce((m, [a, b]) => m + balls(b - a), 0)), 0));
+      const pops = Math.min(12, back.reduce((n, p) => n + (p.big ? 3 : p.spans.reduce((m, [a, b]) => m + balls(b - a), 0)), 0));
       this.charge = 0; this.popped += pops; this.gust = null; this.immune = this.t + 0.8;
       this.L = Math.max(0, this.L - 0.12); this.R = Math.max(0, this.R - 0.12);
       this.next = Math.max(this.next, this.t + 1.3); this.safe = clamp(this.x, -1.25, 1.25);
       this.emit('flap', { back, pops });
       return true;
     }
-    get score() { return Math.round(this.d - this.from + this.picked * 25 + this.popped * 50 + this.close * 15 + (this.over === 'home' ? this.dry * 10 : 0)); }
+    get score() { return Math.round(this.d - this.from + this.picked * 25 + this.popped * 20 + this.close * 15 + (this.over === 'home' ? this.dry * 10 : 0)); }
     patch(x, half, o) { return this.sheet([[Math.max(-WALL, x - half), Math.min(WALL, x + half)]], o); }
     // A curtain across the whole sill with one gap, always within reach of the gap before it.
     curtain(o = {}) {
@@ -112,7 +112,7 @@
           return 1.6;
         }
         default: {
-          if (this.beat % 3 === 0) { // the big ghost's giant ball fills half the sill
+          if (this.beat % 3 === 0) { // one giant ball fills half the sill
             const side = this.safe > 0 ? 1 : -1;
             this.sheet([side > 0 ? [-0.1, WALL] : [-WALL, 0.1]], { big: true, len: 1.6 });
             this.safe = -side; this.star(-side * 0.55);

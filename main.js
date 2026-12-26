@@ -41,7 +41,7 @@
     if (!from) { rec = !b || sim.score > b.score; if (rec) { best[storm] = { score: sim.score, cm, dry: home ? dry : 0 }; store.set('best3', best); } }
     if (home) text = sim.hits ? `${dry}% dry after ${sim.hits} ${sim.hits === 1 ? 'hit' : 'hits'}. The stars are safe.` : 'Not one drop touched you.';
     else text = `You got ${cm} cm. The jar was ${LEN - cm} cm away.\n${SECTIONS[sim.section].tip}`;
-    text += `\n${sim.score} points: ${n(sim.picked, 'star')}, ${n(sim.popped, 'ghost')} popped, ${n(sim.close, 'close call')}.`;
+    text += `\n${sim.score} points: ${n(sim.picked, 'star')}, ${n(sim.popped, 'shot')} returned, ${n(sim.close, 'close call')}.`;
     if (rec) text += '\nYour best in this storm.'; else if (from) text += '\nPractice run.';
     $('endTitle').textContent = home ? 'Home and dry' : 'You are now papier-mâché'; $('endText').textContent = text; $('again').textContent = home ? 'Fly again' : 'Try again'; $('back').textContent = 'Change storm';
     $('end').className = home ? 'low' : ''; show(); info(); $('again').focus({ preventScroll: true });
@@ -56,7 +56,7 @@
     land(e) { world.land({ ...e, z: sim.z }); sound.splash({ x: 0, near: true }); },
     gust(e) { sound.omen(e.dir); }, curtain() { sound.pluck(); },
     fire(e) { sound.shoot(e.big); }, star(e) { world.star(sim, e.x); sound.star(sim.charge); if (e.ready) { sound.ready(); if (sim.picked <= sim.cfg.stars) call('Flap!', 'Press Space or the button to send the water back.', 2.4); } },
-    close() { pop('Close!'); }, flap(e) { world.flap(sim, e); sound.flap(); slow = .3; if (e.pops) { setTimeout(() => sound.pops(e.pops), 420); pop(`${e.pops} popped!`); } },
+    close() { pop('Close!'); }, flap(e) { world.flap(sim, e); sound.flap(); slow = .3; if (e.pops) { setTimeout(() => sound.pops(Math.min(6, e.pops)), 420); pop('Direct hit!'); } },
     hush() { call('One last curtain', 'Find the gap.', 1.4); }, flash(e) { world.land({ ...e, z: sim.z }); world.bolt(1); world.thump(.9); sound.thunder(); },
     pulp() { sound.pulp(); endAt = 1.7; }, home() { sound.home(); endAt = 3; }
   };
@@ -79,7 +79,9 @@
     sound.air(mode === 'play' ? sim.wind + sim.omen * .3 : 0, sim.over === 'home' ? .008 : .045 + Math.max(0, sim.section) * .012);
     if (mode !== 'pause') world.render(sim, dt, mode);
   }
-  function frame(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; tick(dt); requestAnimationFrame(frame); }
+  let laps = 0, spent = 0;
+  function frame(now) { const lap = now - last; if (lap < 250 && !document.hidden) { spent += lap; if (++laps === 90) { if (spent / laps > 24) world.slower(); laps = spent = 0; } }
+    const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; tick(dt); requestAnimationFrame(frame); }
   requestAnimationFrame(frame);
 
   $('flap').addEventListener('pointerdown', e => { e.preventDefault(); flap(); });

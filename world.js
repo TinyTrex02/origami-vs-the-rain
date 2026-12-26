@@ -1,4 +1,4 @@
-// Everything you see: sill, house, town, jar, ghosts, crane and water. Units: 1 = 10 cm on the game's scale.
+// Everything you see: sill, house, town, jar, ghost, crane and water. Units: 1 = 10 cm on the game's scale.
 window.makeWorld = function (canvas) {
   const T = THREE, V = (x, y, z) => new T.Vector3(x, y, z), END = -30;
   const rnd = (a = 1, b = 0) => b + Math.random() * (a - b);
@@ -145,7 +145,7 @@ window.makeWorld = function (canvas) {
   for (const s of [-1, 1]) add(box(.45, 13, .45), paint, s * 3.6, 6, END - 17);
   add(box(8.6, .5, .6), paint, 0, 11.3, END - 17); add(box(7.4, .26, .4), dark, 0, 10.4, END - 17);
 
-  // ---------- ghosts: one shape for the whole family ----------
+  // ---------- the ghost ----------
   const ink = new T.MeshBasicMaterial({ color: '#141a22' });
   const ghostG = (() => { // a sheet over a head, with a scalloped hem
     const g = lathe([[.56, 0], [.53, .12], [.47, .34], [.43, .58], [.4, .74], [.33, .92], [.2, 1.04], [.08, 1.09], [0, 1.1]], 48), a = g.attributes.position;
@@ -161,9 +161,18 @@ window.makeWorld = function (canvas) {
     const brows = big ? [-1, 1].map(s => { const b = add(new T.CapsuleGeometry(.022, .15, 4, 8), ink, s * .16, .9, .33, o); b.rotation.set(-.35, 0, s * -1.15); return b; }) : [];
     const grin = add(new T.TorusGeometry(.12, .02, 8, 20, Math.PI), ink, 0, .66, .455, o); grin.rotation.z = Math.PI; grin.visible = false;
     const halo = glow('#8fd0ff', 2.1, .22, o, 0, .5, -.25);
-    return { o, m, arms, eyes, mouth, pink, brows, grin, halo, x: 0, y: 0, z: 0, gone: 0, puff: 0 };
+    return { o, m, arms, eyes, mouth, pink, brows, grin, halo, x: 0, y: 0, z: 99, s: 3, gone: 0, puff: 0 };
   }
-  const minis = Array.from({ length: 6 }, () => makeGhost(false)), boss = makeGhost(true);
+  const boss = makeGhost(true), ghostT = { value: 0 };
+  boss.m.onBeforeCompile = s => { // a drifting hem and a cold light around the edges
+    s.uniforms.gt = ghostT;
+    s.vertexShader = 'uniform float gt;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      float hem = pow(max(0., 1. - position.y / .8), 1.5); transformed.x += sin(position.y * 7. + gt * 3.) * .07 * hem; transformed.z += cos(position.y * 6. + gt * 2.4) * .08 * hem; transformed.y += sin(position.x * 9. + gt * 4.) * .04 * hem;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance += vec3(.18, .55, 1.) * pow(1. - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.2) * 1.5;`);
+  };
+  const eyeFire = [-1, 1].map(s => glow('#59c4ff', .13, 0, boss.o, s * .15, .76, .45));
+  const orb = glow('#7fd4ff', 1, 0, scene), muzzle = glow('#d8f4ff', 1, 0, scene);
 
   // ---------- the crane ----------
   const crane = new T.Group(), body = new T.Group(); crane.add(body); scene.add(crane);
@@ -208,15 +217,24 @@ window.makeWorld = function (canvas) {
   const mark = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .95, depthWrite: false, depthTest: false })); mark.renderOrder = 6; scene.add(mark);
   const arrows = pool(3, () => { const s = new T.Shape([[-.3, .34], [.02, 0], [-.3, -.34], [-.02, -.34], [.32, 0], [-.02, .34]].map(p => new T.Vector2(...p))); const m = new T.Mesh(new T.ShapeGeometry(s).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide })); m.renderOrder = 5; return m; });
   const spots = pool(70, () => { const m = new T.Mesh(flat, new T.MeshStandardMaterial({ map: glowTex, alphaMap: glowTex, color: '#1a0e08', transparent: true, roughness: .05, envMapIntensity: 1.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })); m.renderOrder = 1; return m; });
-  const balls = pool(26, () => { const m = new T.Mesh(ball8, new T.MeshStandardMaterial({ color: '#2b8cf0', emissive: '#0b4fae', emissiveIntensity: .7, roughness: .04, envMapIntensity: 2.6, transparent: true })); m.castShadow = true; m.renderOrder = 4; return m; });
+  const balls = pool(44, () => { const m = new T.Mesh(ball8, new T.MeshStandardMaterial({ color: '#0d5fd8', emissive: '#0648c4', emissiveIntensity: 1.25, roughness: .04, envMapIntensity: 2.2, transparent: true })); m.castShadow = true; m.renderOrder = 4; return m; });
+  const tailG = new T.ConeGeometry(1, 1, 14, 6, true).rotateX(-Math.PI / 2).translate(0, 0, -.5); // wide end on the ball, tip behind it
+  const tails = pool(44, () => { const m = new T.Mesh(tailG, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { a: { value: 1 }, t: { value: 0 } },
+    vertexShader: 'varying vec3 q;void main(){q=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'varying vec3 q;uniform float a,t;void main(){float k=1.+q.z,an=atan(q.y,q.x);float s=.55+.45*sin(an*5.+q.z*9.+t*16.);gl_FragColor=vec4(vec3(.12,.5,1.15)*k*k*(.5+s),a*.75);}' })); m.renderOrder = 4; return m; });
+  const hoops = pool(18, () => new T.Mesh(new T.RingGeometry(.91, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#bfeaff', transparent: true, depthWrite: false, side: T.DoubleSide })));
+  let hi = 0; const hoop = (x, y, z, size, tilt = 0) => { const h = hoops[hi++ % hoops.length]; h.visible = true; h.position.set(x, y, z); h.rotation.x = tilt; h.userData = { t: 0, size }; };
+  // lightning: a fresh jagged ribbon each time
+  const boltM = new T.MeshBasicMaterial({ color: new T.Color(3, 4, 5), transparent: true, opacity: 0, side: T.DoubleSide, fog: false, depthWrite: false }), boltMesh = new T.Mesh(new T.BufferGeometry(), boltM); boltMesh.frustumCulled = false; scene.add(boltMesh);
+  function strike() { const v = [], seg = (x, y, n, wd) => { for (let i = 0; i < n; i++) { const nx = x + rnd(2.6, -2.6), ny = y - rnd(2.6, 1.6); v.push(x - wd, y, 0, x + wd, y, 0, nx + wd * .8, ny, 0, x - wd, y, 0, nx + wd * .8, ny, 0, nx - wd * .8, ny, 0); if (n > 6 && rnd() < .3) seg(nx, ny, 4, wd * .45); x = nx; y = ny; wd *= .94; } }; seg(rnd(-9, -30), 26, 13, .42); boltMesh.geometry.dispose(); boltMesh.geometry = new T.BufferGeometry(); boltMesh.geometry.setAttribute('position', new T.Float32BufferAttribute(v, 3)); }
   const starM = new T.MeshStandardMaterial({ color: '#ffc21f', emissive: '#ff9a00', emissiveIntensity: .8, roughness: .35, flatShading: true });
   const stars = pool(8, () => { const o = new T.Group(); const m = add(starG, starM, 0, 0, 0, o, 1); m.scale.setScalar(.27); glow('#ffc94a', 1.5, .5, o); return o; });
   const ring = pool(1, () => new T.Mesh(new T.RingGeometry(.95, 1, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false, side: T.DoubleSide })))[0];
-  let returned = [], flapT = 0, pops = 0;
+  let returned = [], flapT = 0, wet = 0;
   let si = 0;
   const spot = (x, z, r, c = '#1a0e08', o = .55) => { const s = spots[si++ % spots.length]; s.visible = true; s.position.set(x, .008 + (si % 20) * .0004, z); s.scale.set(r, 1, r * rnd(1.2, .9)); s.material.color.set(c); s.userData = { t: 0, o }; };
-  const PN = 420, pp = new Float32Array(PN * 3).fill(-50), pv = new Float32Array(PN * 3), pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pp, 3)); let pi = 0;
-  const beads = new T.Points(pg, new T.PointsMaterial({ map: glowTex, color: '#dcf6ff', size: .15, transparent: true, depthWrite: false })); beads.frustumCulled = false; scene.add(beads);
+  const PN = 900, pp = new Float32Array(PN * 3).fill(-50), pv = new Float32Array(PN * 3), pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pp, 3)); let pi = 0;
+  const beads = new T.Points(pg, new T.PointsMaterial({ map: glowTex, color: new T.Color(.75, 1.25, 1.7), size: .16, transparent: true, depthWrite: false })); beads.frustumCulled = false; scene.add(beads);
   const burst = (x, y, z, n, s) => { for (let i = 0; i < n; i++) { const k = (pi++ % PN) * 3, a = rnd(6.28), q = rnd(s, s * .35); pp[k] = x; pp[k + 1] = y; pp[k + 2] = z; pv[k] = Math.cos(a) * q; pv[k + 1] = rnd(s * 2, s * .9); pv[k + 2] = Math.sin(a) * q; } };
 
   // falling rain and wind streaks
@@ -225,7 +243,29 @@ window.makeWorld = function (canvas) {
   const GN = 46, gale = lines(GN, '#f2fbff', 0), gp = Array.from({ length: GN }, () => [rnd(14), rnd(3.2, .15), rnd(14), rnd(1.6, .5)]);
   let level = 1, slant = 0, shake = 0, flash = 0, lamp = 1, clock = 0, trail = 0, hop = 0, pulp = 0, dawn = 0, roll = 0, hero = 1, blink = 0;
 
-  function resize() { const w = innerWidth, h = innerHeight; gl.setSize(w, h, false); cam.aspect = w / h; }
+  // Post: render to a high-range buffer, blur what is brighter than white, then add it back with lens water and a vignette.
+  const rt = samples => new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples, depthBuffer: samples > 0 }), main = rt(4), blurs = [4, 8, 20].map(div => ({ div, a: rt(0), b: rt(0) }));
+  const quadCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), quadMesh = new T.Mesh(new T.PlaneGeometry(2, 2)), post = new T.Scene(); quadMesh.frustumCulled = false; post.add(quadMesh);
+  const pass = (uniforms, fragmentShader) => new T.ShaderMaterial({ uniforms, fragmentShader: 'varying vec2 v;' + fragmentShader, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', depthTest: false, depthWrite: false });
+  const blurM = pass({ map: { value: null }, dir: { value: new T.Vector2() }, cut: { value: 0 } }, `uniform sampler2D map;uniform vec2 dir;uniform float cut;
+    void main(){vec3 c=vec3(0.);float n=0.;for(int i=-5;i<=5;i++){float w=exp(-float(i*i)/11.);vec3 s=min(texture2D(map,v+dir*float(i)).rgb,vec3(6.));if(cut>.5)s*=smoothstep(1.,1.7,max(s.r,max(s.g,s.b)));c+=s*w;n+=w;}gl_FragColor=vec4(c/n,1.);}`);
+  const lastM = pass({ map: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, wet: { value: 0 }, asp: { value: 1 }, dusk: { value: 0 } }, `uniform sampler2D map,b0,b1,b2;uniform float wet,asp,dusk;
+    vec2 lens(vec2 p,float s){vec2 g=p*vec2(asp,1.)*s;g.y+=(1.-wet)*.9;vec2 c=floor(g),f=fract(g)-.5;float h=fract(sin(dot(c,vec2(41.3,17.7)))*9571.3),k=fract(h*57.);vec2 q=f-vec2(h-.5,k-.5)*.5;float r=.06+.2*fract(h*13.);return h<wet*.75?q*smoothstep(r,r*.35,length(q))*3.:vec2(0.);}
+    void main(){vec2 o=(lens(v,5.)+lens(v+3.1,11.)*.6)*wet*smoothstep(.3,.5,abs(v.x-.5)+abs(v.y-.5)*.25); /* edges only, so the path stays clear */vec2 u=v-o*.09,e=(v-.5)*wet*.016;
+      vec3 c=vec3(texture2D(map,u+e).r,texture2D(map,u).g,texture2D(map,u-e).b);
+      c+=texture2D(b0,u).rgb*.55+texture2D(b1,u).rgb*.6+texture2D(b2,u).rgb*.55; c+=max(0.,dot(o,vec2(-.5,1.)))*.6;
+      float d=length((v-.5)*vec2(.9,1.)); c*=1.-smoothstep(.36,.85,d)*(.5+dusk*.35); gl_FragColor=vec4(c,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`); lastM.toneMapped = true;
+  const draw = (m, to) => { quadMesh.material = m; gl.setRenderTarget(to); gl.render(post, quadCam); };
+  function present() {
+    gl.setRenderTarget(main); gl.render(scene, cam); let src = main.texture; const U = blurM.uniforms;
+    blurs.forEach((l, i) => { U.cut.value = i ? 0 : 1; U.map.value = src; U.dir.value.set(1.3 / l.a.width, 0); draw(blurM, l.a); U.cut.value = 0; U.map.value = l.a.texture; U.dir.value.set(0, 1.3 / l.a.height); draw(blurM, l.b); src = l.b.texture; lastM.uniforms['b' + i].value = src; });
+    lastM.uniforms.map.value = main.texture; lastM.uniforms.wet.value = calm ? 0 : wet; lastM.uniforms.asp.value = cam.aspect; draw(lastM, null);
+  }
+  let ratio = Math.min(devicePixelRatio || 1, 1.5);
+  function resize() { const w = innerWidth, h = innerHeight; gl.setPixelRatio(ratio); gl.setSize(w, h, false); cam.aspect = w / h; const W = Math.round(w * ratio), H = Math.round(h * ratio); main.setSize(W, H); for (const l of blurs) for (const t of [l.a, l.b]) t.setSize(Math.max(2, W / l.div | 0), Math.max(2, H / l.div | 0)); }
   addEventListener('resize', resize); resize();
 
   function render(s, dt, mode) {
@@ -250,49 +290,46 @@ window.makeWorld = function (canvas) {
     trail -= dt; if (soak > .12 && trail < 0 && !menu && mode === 'play') { trail = .3 - soak * .16; const sd = list < 0 ? -1 : 1; spot(s.x + sd * rnd(.4, .1), cz + .3, .07 + soak * .1, '#8c1408', .7); if (soak > .3) burst(s.x + sd * .55, .35, cz, 1, .4); }
 
     // rain sheets: z runs away from the crane, and distance is time
-    { let n = 0, bn = 0; const play = mode !== 'menu' && !s.over, ghostZ = cz - CraneSim.VIEW - .5;
-      const ball = (x, y, z, rad, o = 1) => { if (bn >= balls.length || rad < .02) return; const m = balls[bn++], q = 1 + Math.sin(clock * 13 + bn * 2) * .06; m.visible = o > .02; m.position.set(x, y, z); m.scale.set(rad * q, rad / q, rad); m.material.opacity = .93 * o; };
-      let volley = null;
+    { let n = 0, bn = 0; const play = mode !== 'menu' && !s.over, VIEW = CraneSim.VIEW, CH = CraneSim.CHARGE, WIND = .32, mz = V(boss.o.position.x, boss.o.position.y + boss.s * .57, boss.o.position.z + boss.s * .5); ghostT.value = clock;
+      const ball = (x, y, z, rad, o = 1, tail = 1) => { if (bn >= balls.length || rad < .02) return; const m = balls[bn], c = tails[bn++], q = 1 + Math.sin(clock * 13 + bn * 2) * .06; m.visible = o > .02; m.position.set(x, y, z); m.scale.set(rad * q, rad / q, rad); m.material.opacity = .95 * o;
+        c.visible = o > .3 && tail > 0; c.position.set(x, y, z - rad * .1); c.scale.set(rad * .95, rad * .95, rad * 5.5 * tail); c.material.uniforms.a.value = o; c.material.uniforms.t.value = clock + bn; if (o > .5 && rnd() < dt * 9) burst(x + rnd(rad, -rad), y, z - rad, 1, .5); };
+      let volley = null, charge = 0, kick = 0;
       if (play) for (const p of s.sheets) {
-        const k = Math.min(1, (s.t - p.born) / CraneSim.CHARGE), flying = s.t >= p.fire, near = flying ? (s.t - p.at) * p.v : -CraneSim.VIEW, z = x => near - p.skew * p.v * x, d = Math.max(0, -near);
-        if (s.t < p.fire + .22 || !volley) volley = p;
+        const flying = s.t >= p.fire, air = Math.max(0, Math.min(1, (s.t - p.born - WIND) / (CH - WIND))), near = flying ? (s.t - p.at) * p.v : -VIEW, z = x => near - p.skew * p.v * x, d = Math.max(0, -near);
+        if (s.t < p.fire) { volley = p; charge = Math.min(1, (s.t - p.born) / WIND); if (air > 0) { kick = 1 - air; if (!p.shot) { p.shot = true; muzzle.userData.t = 1; hoop(mz.x, mz.y, mz.z, boss.s * .9, Math.PI / 2); burst(mz.x, mz.y, mz.z, 22, 3); } } }
         if (near > 5) continue;
         const fade = p.dim < 1 ? p.dim + (1 - p.dim) * Math.min(1, Math.max(0, (d - 3.4) / 1.6)) : 1, seen = near > 0 ? 1 : fade;
         for (const [a, b] of p.spans) {
           if (b - a < .05) continue;
-          if (flying && n < sheets.length) { const m = sheets[n++], q = m.geometry.attributes.position, u = m.material.uniforms; m.visible = true; // the wet track under the water
+          if (air > 0 && n < sheets.length) { const m = sheets[n++], q = m.geometry.attributes.position, u = m.material.uniforms; m.visible = true; // the wet track, faint until the water lands
             q.array.set([a, .025, cz + z(a), b, .025, cz + z(b), b, .025, cz + z(b) - p.len, a, .025, cz + z(a) - p.len]); q.needsUpdate = true;
-            u.a.value = seen * Math.min(1, (s.t - p.fire) * 6); u.t.value = clock; u.size.value.set(b - a, p.len); }
-          const c = p.big ? 1 : CraneSim.balls(b - a), wid = (b - a) / c, rad = Math.min(p.big ? 1.02 : .4, wid * .47);
-          for (let i = 0; i < c; i++) { const x = a + wid * (i + .5); if (p.hitAt !== undefined && Math.abs(x - p.hitAt) < wid * .6) continue; // this one burst on the crane
-            for (let row = 0; row < (p.big ? 1 : Math.round(p.len / .8)); row++) ball(x, rad + (1 - k) * .3, cz + z(x) - rad - row * .8, rad * k, seen); }
+            u.a.value = flying ? seen : air * .4; u.t.value = clock; u.size.value.set(b - a, p.len); }
+          const c = p.big ? 1 : CraneSim.balls(b - a), wid = (b - a) / c, rad = Math.min(p.big ? 1.02 : .34, wid * .47);
+          for (let i = 0; i < c; i++) { const x = a + wid * (i + .5); if (p.hitAt !== undefined && Math.abs(x - p.hitAt) < wid * .7) continue; // this one burst on the crane
+            const lz = cz + z(x) - rad;
+            if (!flying) { if (air > 0) { const e = air * air * .4 + air * .6; ball(mz.x + (x - mz.x) * e, mz.y + (rad - mz.y) * e + Math.sin(e * Math.PI) * 1.6, mz.z + (lz - mz.z) * e, rad * (.45 + .55 * e), 1, .8); } }
+            else { if (!p.wet) { hoop(x, .05, lz, rad * 2.1); burst(x, .1, lz, p.big ? 26 : 8, p.big ? 2.2 : 1.4); } for (let row = 0; row < (p.big ? 1 : Math.round(p.len / .8)); row++) ball(x, rad, lz - row * .8, rad, seen, Math.min(1, (s.t - p.fire) * 5)); } }
         }
+        if (flying) p.wet = true;
       }
-      // flapped water flies back and pops whoever threw it
-      for (const f of returned) { f.t += dt * 2.6; const e = Math.min(1, f.t); ball(f.x + (f.to - f.x) * e, f.r + Math.sin(e * Math.PI) * 1.5, f.z + (ghostZ - f.z) * e, f.r); if (e >= 1) { burst(f.to, .7, ghostZ, 16, 2); f.big ? boss.gone = 1.1 : 0; } }
-      if (returned.length && (returned = returned.filter(f => f.t < 1)).length === 0) { minis.forEach((g, i) => { if (i < pops) { g.gone = 1.5; burst(g.x, .7, g.z, 22, 2.2); } }); }
-      for (; bn < balls.length; bn++) balls[bn].visible = false; for (; n < sheets.length; n++) sheets[n].visible = false;
+      // flapped water flies home
+      for (const f of returned) { f.t += dt * 2.2; const e = Math.min(1, f.t), q = e * e; ball(f.x + (mz.x + f.to * .4 - f.x) * q, f.r + (mz.y - f.r) * q + Math.sin(q * Math.PI) * 1.2, f.z + (mz.z - f.z) * q, f.r, 1, 0); if (e >= 1) { burst(mz.x + f.to * .5, mz.y + rnd(.8, -.8), mz.z, 18, 3.4); hoop(mz.x + f.to * .4, mz.y, mz.z, 2.4, Math.PI / 2); boss.gone = 1; muzzle.userData.t = 1; shake = Math.max(shake, .8); } }
+      returned = returned.filter(f => f.t < 1);
+      for (; bn < balls.length; bn++) balls[bn].visible = tails[bn].visible = false; for (; n < sheets.length; n++) sheets[n].visible = false;
+      for (const h of hoops) if (h.visible) { const t = h.userData.t += dt * 2.4; h.scale.setScalar(h.userData.size * (.25 + t * .9)); h.material.opacity = Math.max(0, 1 - t) * .8; if (t >= 1) h.visible = false; }
 
-      // mini ghosts slide to where they will shoot from, puff up, and recoil
-      const slots = volley && !volley.big ? volley.spans.flatMap(([a, b]) => { const c = b - a < .05 ? 0 : CraneSim.balls(b - a); return Array.from({ length: c }, (_, i) => a + (b - a) * (i + .5) / c); }) : [];
-      const charge = volley ? Math.max(0, Math.min(1, (s.t - volley.born) / CraneSim.CHARGE)) : 0, kick = volley ? Math.max(0, 1 - Math.abs(s.t - volley.fire - .06) / .16) : 0;
-      const hide = play && s.section === 4 ? .1 : 1, bossIn = play && s.section === 5;
-      minis.forEach((g, i) => { const on = i < slots.length; let x = on ? slots[i] : (i - 2.5) * .78, y = on ? .12 : .35 + Math.sin(clock * 2.2 + i * 1.7) * .16, z = ghostZ;
-        if (play && slots.length && !on) { x = -2.6 - (i - slots.length) * .8; y = 1 + Math.sin(clock * 2.2 + i * 1.7) * .16; }
-        if (menu) { x = -.75 + i * .78 - (i > 2 ? .4 : 0); z = cz - 5.2 - (i % 3) * 1.3; }
-        const q = Math.min(1, dt * (on ? 15 : 7)); g.x += (x - g.x) * q; g.y += (y - g.y) * q; g.z = z + (on ? kick * -.45 : 0);
-        g.gone = Math.max(0, g.gone - dt); const show = s.over === 'home' ? Math.max(0, 1 - hop * 4) : g.gone > .35 ? 0 : 1 - g.gone / .35, puff = on && s.t < volley.fire ? charge : 0; g.puff += (puff - g.puff) * Math.min(1, dt * 22);
-        g.o.visible = show > .01; g.o.position.set(g.x, g.y, g.z); g.o.scale.set((.95 + g.puff * .16) * show, (.95 + g.puff * .1 - kick * (on ? .18 : 0)) * show, (.95 + g.puff * .2) * show);
-        g.o.rotation.set(on ? kick * .3 : 0, 0, Math.sin(clock * 3 + i) * .07); g.mouth.scale.set(.05 + g.puff * .06 + (on ? kick * .05 : 0), .045 + g.puff * .08 + (on ? kick * .05 : 0), .04); g.arms.forEach((a, j) => a.rotation.z = (j ? 1 : -1) * (.9 + g.puff * 1.2 + Math.sin(clock * 5 + i) * .15));
-        const f = 1 - Math.min(1, dt * 6); g.m.opacity = .96 * (hide + (g.m.opacity / .96 - hide) * f); g.pink.opacity = .75 * hide; g.halo.material.opacity = .22 * hide + g.puff * .35; });
-
-      // the big ghost waits over the jar, then joins the line
-      const g0 = boss, big = volley && volley.big, bx = bossIn ? (big ? (volley.spans[0][0] + volley.spans[0][1]) / 2 : Math.sin(clock * .9) * .8) : s.omen * 1.4 + Math.sin(clock * .6) * .5;
-      const tz = bossIn ? ghostZ - 1.5 : END - 14.5, depth = cam.position.z - tz, ty = bossIn ? (big ? .15 : 1.25) : Math.min(4.6, 3.4 + depth * .085 - 2.9 * (1 - dawn) + dawn * 4), bq = Math.min(1, dt * (big ? 9 : 3));
-      g0.x += (bx - g0.x) * bq; g0.y += (ty - g0.y) * bq; g0.z += (tz - g0.z) * Math.min(1, dt * 4); g0.gone = Math.max(0, g0.gone - dt);
-      const blow = Math.max(Math.abs(s.omen) * (s.gust && s.t < s.gust.start ? 1 : .6), big && s.t < volley.fire ? charge : 0); g0.puff += (blow - g0.puff) * Math.min(1, dt * 12);
-      const bs = 2.9 * (g0.gone > .3 ? .82 : 1); g0.o.position.set(g0.x, g0.y + Math.sin(clock * 1.7) * .15, g0.z); g0.o.scale.set(bs * (1 + g0.puff * .16), bs * (1 + g0.puff * .06), bs * (1 + g0.puff * .16)); g0.o.rotation.set(big ? kick * .25 : 0, s.gust ? s.gust.dir * .45 : 0, Math.sin(clock * 1.3) * .05 + (g0.gone ? Math.sin(clock * 40) * .1 : 0) - s.omen * .12);
-      const happy = dawn > .4; g0.grin.visible = happy; g0.mouth.visible = !happy; g0.brows.forEach(b => b.visible = !happy); g0.mouth.scale.set(.06 + g0.puff * .09, .03 + g0.puff * .11, .04); g0.halo.material.opacity = .25 + g0.puff * .3; g0.m.opacity = .96;
+      // the ghost: hovers over the jar, breathes in, throws, reels when its own water comes back
+      const g0 = boss, fury = play && s.section === 5, tz = menu ? cz - 10.5 : END - 14.2, depth = cam.position.z - tz, bs = menu ? 3.3 : Math.max(2.9, Math.min(4.3, depth * .1)) * (1 + dawn * .05);
+      const bx = menu ? .9 - Math.max(0, 1 - cam.aspect) * .7 : s.omen * 1.6 + Math.sin(clock * .8) * (fury ? 1.1 : .6), ty = menu ? 1.5 : Math.max(2.3, Math.min(4.7, 3.7 + depth * .125 - bs * 1.1)) + dawn * .5;
+      const bq = Math.min(1, dt * 4), j = play && Math.abs(g0.z - tz) > 3 || menu && Math.abs(g0.z - tz) > 3; if (j) { g0.z = tz; g0.y = ty; g0.x = bx; } g0.x += (bx - g0.x) * bq; g0.y += (ty - g0.y) * bq; g0.z = tz; g0.s = bs; g0.gone = Math.max(0, g0.gone - dt);
+      const blow = Math.max(s.gust ? (s.t < s.gust.start ? 1 : .7) : 0, volley ? charge * (1 - .6 * Math.max(0, (s.t - volley.born - WIND) / (CH - WIND))) : 0); g0.puff += (blow - g0.puff) * Math.min(1, dt * 20);
+      const hurt = g0.gone; g0.o.position.set(g0.x + Math.sin(clock * 47) * hurt * .22, g0.y + Math.sin(clock * 1.9) * .2, g0.z - kick * .8 - hurt * 1.2); g0.o.scale.set(bs * (1 + g0.puff * .13 - kick * .08), bs * (1 + g0.puff * .05 + kick * .1), bs * (1 + g0.puff * .13));
+      g0.o.rotation.set(-g0.puff * .16 + kick * .35, (s.gust ? s.gust.dir * .5 : 0) + hurt * hurt * 9, Math.sin(clock * 1.3) * .06 - s.omen * .12);
+      g0.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * (.9 + g0.puff * 1.5 + Math.sin(clock * 2.6 + i) * .2));
+      const happy = dawn > .4; g0.grin.visible = happy; g0.mouth.visible = !happy; g0.brows.forEach(b => b.visible = !happy); g0.mouth.scale.set(.06 + g0.puff * .1, .03 + g0.puff * .13, .04); g0.halo.material.opacity = .3 + g0.puff * .4; g0.m.emissiveIntensity = .42 + hurt * .7 + g0.puff * .25;
+      eyeFire.forEach(e => e.material.opacity += ((happy ? 0 : menu ? .8 : .65 + s.section * .07) - e.material.opacity) * bq);
+      orb.position.copy(mz); orb.position.z += .3; orb.scale.setScalar(bs * (.3 + charge * 1.1) * (1 + Math.sin(clock * 40) * .08)); orb.material.opacity = volley && !volley.shot ? charge * .95 : 0;
+      const mt = muzzle.userData.t = Math.max(0, (muzzle.userData.t || 0) - dt * 5); muzzle.position.copy(orb.position); muzzle.scale.setScalar(bs * (3.4 - mt * 1.4)); muzzle.material.opacity = mt;
 
       stars.forEach((o, i) => { const p = play && s.stars[i]; o.visible = !!p && s.t > p.fire; if (o.visible) { o.position.set(p.x, .5 + Math.sin(clock * 5 + i) * .07, cz + (s.t - p.at) * p.v); o.rotation.y = clock * 3.4; } });
       flapT = Math.max(0, flapT - dt * 1.8); ring.visible = flapT > 0; if (ring.visible) { const e = 1 - flapT; ring.position.set(s.x, .1, cz - e * 3); ring.scale.setScalar(.5 + e * 6); ring.material.opacity = flapT * .8; }
@@ -324,14 +361,15 @@ window.makeWorld = function (canvas) {
     const dist = back, half = 2.25; cam.fov = Math.min(86, Math.max(44, 2 * Math.atan(half / (dist * a)) * 57.3)) - H * Math.max(0, tall) * 10; cam.updateProjectionMatrix();
     const push = Math.min(1, hop / .75) ** 2 * 11;
     cam.position.set(s.x * .42 * (1 - H) + H * (.95 - tall * .95) + rnd(sh, -sh) + Math.sin(clock * .3) * .06 * H, 3.9 + tall * 1.1 - H * 1.6 + rnd(sh, -sh), cz + back - push);
-    cam.lookAt(s.x * .3 * (1 - H) + H * (.8 - tall * .8), 0.35 + tall * -.5 + close * .5 + dawn * 1.7 - H * tall * 2.2 + H * .5, cz - 6 - push); cam.rotateZ(-s.wind * .012 * (calm ? 0 : 1));
+    cam.lookAt(s.x * .3 * (1 - H) + H * (.8 - tall * .8), 0.75 + tall * -.5 + close * .5 + dawn * 1.7 - H * tall * 2.2 + H * .5, cz - 6 - push); cam.rotateZ(-s.wind * .012 * (calm ? 0 : 1));
     sky.position.set(0, 0, cam.position.z);
-    gl.render(scene, cam);
+    wet = Math.max(0, wet - dt * .75); boltM.opacity = flash > .35 && !(clock * 30 % 3 < 1) && !calm ? 1 : 0; boltMesh.position.set(0, 0, cz - 75); lastM.uniforms.dusk.value = 1 - lamp;
+    present();
   }
-  return { render, hit(x, z) { burst(x, .5, z, 34, 2.1); shake = 1; }, land(e) { for (const [a, b] of e.spans) for (let x = a + .2; x < b; x += .45) burst(x, .05, e.z, 4, .9); },
-    flap(s, e) { flapT = 1; pops = e.pops; returned = []; const VIEW = CraneSim.VIEW;
-      for (const p of e.back) { const near = s.t >= p.fire ? (s.t - p.at) * p.v : -VIEW; for (const [a, b] of p.spans) { if (b - a < .05) continue; const c = p.big ? 1 : CraneSim.balls(b - a), wid = (b - a) / c; for (let i = 0; i < c && returned.length < 18; i++) { const x = a + wid * (i + .5); returned.push({ x, to: x * .9, z: s.z + near - p.skew * p.v * x, r: Math.min(p.big ? 1.02 : .4, wid * .47), t: 0, big: p.big }); } } }
-      if (!returned.length) pops = 0; burst(s.x, .3, s.z - .4, 30, 2.4); shake = .6; },
+  return { slower() { if (ratio > 1) { ratio = Math.max(1, ratio - .5); resize(); return true; } return false; }, render, hit(x, z) { burst(x, .5, z, 60, 2.8); hoop(x, .06, z, 2.6); shake = 1; wet = 1; }, land(e) { for (const [a, b] of e.spans) for (let x = a + .2; x < b; x += .45) burst(x, .05, e.z, 4, .9); },
+    flap(s, e) { flapT = 1; returned = []; const VIEW = CraneSim.VIEW;
+      for (const p of e.back) { const near = s.t >= p.fire ? (s.t - p.at) * p.v : -VIEW; for (const [a, b] of p.spans) { if (b - a < .05) continue; const c = p.big ? 1 : CraneSim.balls(b - a), wid = (b - a) / c; for (let i = 0; i < c && returned.length < 30; i++) { const x = a + wid * (i + .5); returned.push({ x, to: x * .9, z: s.z + near - p.skew * p.v * x, r: Math.min(p.big ? 1.02 : .4, wid * .47), t: 0, big: p.big }); } } }
+      burst(s.x, .3, s.z - .4, 34, 2.8); shake = .6; },
     star(s, x) { for (let i = 0; i < 2; i++) burst(x, .5, s.z, 7, 1.1); },
-    bolt(k = 1) { flash = k; }, thump(k) { shake = Math.max(shake, k); }, clear() { for (const o of spots) o.visible = false; pp.fill(-50); shake = flash = 0; hop = pulp = flapT = 0; returned = []; for (const g of [...minis, boss]) g.gone = 0; boss.z = END - 14.5; } };
+    bolt(k = 1) { flash = k; strike(); }, thump(k) { shake = Math.max(shake, k); }, clear() { for (const o of spots) o.visible = false; pp.fill(-50); shake = flash = 0; hop = pulp = flapT = 0; returned = []; boss.gone = wet = 0; for (const h of hoops) h.visible = false; } };
 };
