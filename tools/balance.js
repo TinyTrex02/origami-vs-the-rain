@@ -4,39 +4,35 @@ require('../sim.js');
 const { Sim, STORMS, EDGE, BODY } = CraneSim;
 const RUNS = Number(process.argv[2]) || 300;
 
-// react: seconds before a new ring is noticed; lapse: chance of no input on a frame
+// react: seconds before new rain is noticed; lapse: chance of no input on a frame;
+// miss: how far off target the player aims, in world units; ahead: how early they act, in seconds
 const BOTS = {
   still: null,
-  good: { react: 0.3, lapse: 0.1, margin: 0.05 },
-  average: { react: 0.42, lapse: 0.3, margin: 0 },
-  slow: { react: 0.55, lapse: 0.45, margin: 0 }
+  good: { react: 0.3, lapse: 0.1, miss: 0.08, ahead: 1.6 },
+  average: { react: 0.5, lapse: 0.35, miss: 0.22, ahead: 1.1 },
+  beginner: { react: 0.7, lapse: 0.5, miss: 0.34, ahead: 0.8 }
 };
 
-// Pick the cheapest spot on the sill: close by, near the last choice, and clear of visible drops.
-function chooseTarget(sim, bot, last) {
-  let best = Infinity, target = sim.x;
-  for (let x = -EDGE; x <= EDGE; x += 0.07) {
-    let cost = Math.abs(x - sim.x) * 0.25 + Math.abs(x) * 0.03 + Math.abs(x - last) * 0.5;
-    for (const p of sim.drops) {
-      const eta = p.at - sim.t;
-      if (sim.t - p.born < bot.react || eta > 1.4) continue;
-      if (Math.abs(p.z + (sim.d + 5 * eta) * 0.1) > p.r + BODY) continue;
-      const overlap = p.r + BODY + bot.margin - Math.abs(p.x - x);
-      if (overlap > 0) cost += (overlap * 8 + 2) * (1.6 - eta);
-    }
-    if (cost < best) { best = cost; target = x; }
-  }
-  return target;
+// Go for the middle of the nearest opening in the next sheet of rain.
+function chooseTarget(sim, bot) {
+  const p = sim.sheets.find(q => sim.t < q.at + q.skew * sim.x + q.len / q.v);
+  if (!p || sim.t - p.born < bot.react || p.at - sim.t > bot.ahead) return sim.x;
+  p.miss ??= (Math.random() * 2 - 1) * bot.miss;
+  if (p.gap !== null) return p.gap + p.miss;
+  const [a, b] = p.spans[0], room = BODY + 0.2;
+  if (sim.x + room <= a || sim.x - room >= b) return sim.x;
+  const left = a - room, right = b + room;
+  const pick = left < -EDGE ? right : right > EDGE ? left : Math.abs(left - sim.x) < Math.abs(right - sim.x) ? left : right;
+  return pick + p.miss;
 }
 
 function play(storm, bot, hits) {
   const sim = new Sim(storm);
-  let last = 0;
   while (!sim.over) {
     let input = 0;
     if (bot) {
-      last = chooseTarget(sim, bot, last);
-      if (Math.random() >= bot.lapse) input = Math.max(-1, Math.min(1, (last - sim.x - sim.wind * 0.2) * 7));
+      const target = chooseTarget(sim, bot);
+      if (Math.random() >= bot.lapse) input = Math.max(-1, Math.min(1, (target - sim.x - sim.wind * 0.2) * 7));
     }
     sim.step(1 / 60, input);
     for (const e of sim.events) if (e.type === 'hit') hits[sim.section]++;

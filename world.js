@@ -98,14 +98,14 @@ window.makeWorld = function (canvas) {
   }
 
   // ---------- sill, wall and windows ----------
-  const wTop = 4.9, zMid = -12, zLen = 52;
+  const wTop = 4.9, zMid = -17, zLen = 62;
   const woodRep = [1, zLen / 9.8];
   const sill = add(box(wTop, .42, zLen), [0, 0, 1, 0, 0, 0].map(k => k ? new T.MeshStandardMaterial({ map: tex(512, 1024, (g, w, h) => wood(g, w, h), { rep: woodRep }), roughnessMap: tex(512, 1024, (g, w, h) => wood(g, w, h, true), { data: true, rep: woodRep }), envMapIntensity: .8 }) : std('#6d3f1f')), 0, -.21, zMid, scene, 2);
   const paint = std('#1f4a4c', { roughness: .45 }), dark = std('#16383a', { roughness: .5 });
   add(box(1, 5, zLen), dark, 2.95, -2.85, zMid);
-  const glassM = new T.MeshBasicMaterial({ map: room }), patches = new T.MeshBasicMaterial({ map: patch, color: '#ff9a3c', transparent: true, opacity: .2, blending: T.AdditiveBlending, depthWrite: false });
+  const glassM = new T.MeshBasicMaterial({ map: room }), patches = new T.MeshBasicMaterial({ map: patch, color: '#ff9a3c', transparent: true, opacity: .12, blending: T.AdditiveBlending, depthWrite: false });
   const bay = 5.2;
-  for (let i = -1; i < 7; i++) {
+  for (let i = -1; i < 9; i++) {
     const z = 4 - i * bay;
     const p = add(new T.PlaneGeometry(bay - .5, 5), glassM, 2.7, 3, z); p.rotation.y = -Math.PI / 2;
     add(box(.5, 6.4, .5), paint, 2.62, 3, z + bay / 2, scene, 1);
@@ -125,7 +125,7 @@ window.makeWorld = function (canvas) {
   }
 
   // ---------- the jar of paper stars ----------
-  const jar = new T.Group(); jar.position.set(0, 0, END - 3.4); scene.add(jar);
+  const jar = new T.Group(); jar.position.set(0, 0, END - 9.5); scene.add(jar);
   const glass = new T.MeshPhysicalMaterial({ color: '#c8e8ea', transparent: true, opacity: .2, roughness: .03, envMapIntensity: 2.6, side: T.DoubleSide, depthWrite: false });
   add(lathe([[0, .04], [1.2, .04], [1.4, .2], [1.45, .5], [1.45, 2.5], [1.2, 3], [1.05, 3.15], [1.05, 3.45]], 48), glass, 0, 0, 0, jar);
   const rim = new T.MeshBasicMaterial({ color: '#d8f4f2', transparent: true, opacity: .5 });
@@ -137,14 +137,14 @@ window.makeWorld = function (canvas) {
     const g = new T.ExtrudeGeometry(s, { depth: .3, bevelEnabled: true, bevelSize: .16, bevelThickness: .2, bevelSegments: 1 });
     const ms = ['#ffb72e', '#f2602a', '#ffe08a', '#2fa596', '#dc2f4c'].map(c => new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .3, flatShading: true }));
     for (let i = 0; i < 46; i++) { const a = i * 2.4, r = Math.sqrt((i % 14) / 14) * 1.12, m = add(g, ms[i % 5], Math.cos(a) * r, .28 + Math.floor(i / 14) * .27 + rnd(.12), Math.sin(a) * r, jar); m.scale.setScalar(.17); m.rotation.set(rnd(6), rnd(6), 0); } }
-  const jarLight = new T.PointLight('#ffb04d', 11, 16, 1.4); jarLight.position.y = 1.4; jar.add(jarLight);
+  const jarLight = new T.PointLight('#ffb04d', 6, 16, 1.4); jarLight.position.y = 1.4; jar.add(jarLight);
   const glow = (c, s, o, p, x = 0, y = 0, z = 0) => { const q = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: c, transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false, fog: false })); q.scale.setScalar(s); q.position.set(x, y, z); p.add(q); return q; };
   const jarGlow = glow('#ff9d35', 10, .6, jar, 0, 1.1, -.4);
 
   // ---------- post frame and the rain doll, hung upside down ----------
-  for (const s of [-1, 1]) add(box(.45, 13, .45), paint, s * 3.6, 6, END - 5.4);
-  add(box(8.6, .5, .6), paint, 0, 11.3, END - 5.4); add(box(7.4, .26, .4), dark, 0, 10.4, END - 5.4);
-  const doll = new T.Group(); doll.position.set(0, 10.4, END - 5.2); scene.add(doll);
+  for (const s of [-1, 1]) add(box(.45, 13, .45), paint, s * 3.6, 6, END - 11.5);
+  add(box(8.6, .5, .6), paint, 0, 11.3, END - 11.5); add(box(7.4, .26, .4), dark, 0, 10.4, END - 11.5);
+  const doll = new T.Group(); doll.position.set(0, 10.4, END - 11.3); scene.add(doll);
   const cloth = std('#f3efe4', { roughness: .95, side: T.DoubleSide, emissive: '#5a7480', emissiveIntensity: .35 }), ink = new T.MeshBasicMaterial({ color: '#17191c' });
   add(new T.CylinderGeometry(.025, .025, 1.3, 6), ink, 0, -.65, 0, doll);
   const flip = new T.Group(); flip.position.y = -2.9; doll.add(flip);
@@ -175,35 +175,37 @@ window.makeWorld = function (canvas) {
   paper([[-.1, .16, .16], [.1, .16, .16], [0, .05, .34], [0, .3, .1], [0, .9, .82]], [[0, 4, 2], [2, 4, 1], [1, 4, 3], [3, 4, 0]], mats.body, body);
   const wings = [-1, 1].map(s => { const w = new T.Group(); w.position.set(s * .05, .36, 0); body.add(w);
     paper([[0, -.02, -.32], [0, .06, 0], [0, -.02, .3], [s * .5, .17, -.24], [s * .52, .25, 0], [s * .5, .17, .22], [s * 1.0, .2, -.02]], [[0, 3, 1], [3, 4, 1], [1, 4, 5], [1, 5, 2], [3, 6, 4], [4, 6, 5]], s < 0 ? mats.L : mats.R, w); return w; });
-  crane.scale.setScalar(1.08);
+  crane.scale.setScalar(.9);
   const dryC = new T.Color('#fff'), wetC = new T.Color('#5d3b45');
   function crush(k) { for (const f of folds) { const p = f.g.attributes.position; for (let i = 0; i < p.array.length; i++) p.array[i] = f.a[i] + (f.b[i] - f.a[i]) * k; p.needsUpdate = true; f.g.computeVertexNormals(); } }
 
-  // ---------- rings, puddles, drops, splashes ----------
+  // ---------- rain sheets, crane mark, wind arrows, splashes ----------
   const flat = new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-  const ringMat = () => new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { p: { value: 0 }, a: { value: 1 }, t: { value: 0 }, m: { value: 0 } },
-    vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec2 u;uniform float p,a,t,m;
-      float ring(float r,float c,float w){return smoothstep(w,0.,abs(r-c));}
-      void main(){ float r=length(u); if(r>1.)discard; vec3 col; float al;
-        if(m<.5){ float edge=ring(r,.78,.05), close=ring(r,mix(1.,.1,p),.06);
-          float shim=pow(.5+.5*sin(r*26.-t*11.),3.)*smoothstep(.8,.55,r)*(.35+.65*sin(atan(u.y,u.x)*5.+t*4.)*.5+.3);
-          float shade=smoothstep(.8,.1,r)*(.25+.6*p);
-          float light=clamp(edge*(.55+.45*p)+close*.8+shim*.75+step(.84,p)*smoothstep(.8,.7,r)*.45,0.,1.);
-          col=mix(vec3(.02,.07,.11),vec3(.80,.97,1.),light); al=max(shade,light)*smoothstep(0.,.12,p);
-        } else { float q=1.-p; light_: ; float k=ring(r,.25+.7*p,.07*q+.02)+.6*ring(r,.1+.5*p,.05); col=vec3(.86,.97,1.); al=k*q; }
-        gl_FragColor=vec4(col,al*a);
+  // Rain on the wood: a bright leading edge, a solid wet body and rippling rings. Blue is used for nothing else.
+  const sheetMat = () => new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { a: { value: 1 }, t: { value: 0 }, size: { value: new T.Vector2(1, 1) } },
+    vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `varying vec2 u;uniform float a,t;uniform vec2 size;
+      float drop(vec2 p,float s){vec2 c=floor(p),f=fract(p)-.5;float h=fract(sin(dot(c,vec2(12.9,78.2))+s)*43758.5),k=fract(t*1.6+h);return smoothstep(.07,0.,abs(length(f)-k*.45))*(1.-k);}
+      void main(){ vec2 m=u*size; float front=m.y, side=min(m.x,size.x-m.x), back=size.y-m.y;
+        float n=.05*sin(m.x*7.+t*2.)+.03*sin(m.x*17.-t*3.); float edge=smoothstep(.17,.1,front)+.35*smoothstep(.07,.03,side); float soft=smoothstep(0.,.03,side)*smoothstep(0.,.16,back+n);
+        float rip=drop(m*2.6,1.)+drop(m*2.6+.5,7.);
+        vec3 col=mix(vec3(.0,.13,.42),vec3(.86,.98,1.),clamp(edge+rip*.45,0.,1.));
+        gl_FragColor=vec4(col,a*soft*max(.88,min(1.,edge)));
         #include <colorspace_fragment>
-      }`.replace('light_: ;', '') });
+      }` });
   const pool = (n, make) => Array.from({ length: n }, () => { const o = make(); o.visible = false; scene.add(o); return o; });
-  const rings = pool(56, () => { const m = new T.Mesh(flat, ringMat()); m.renderOrder = 3; return m; });
-  const waves = pool(40, () => { const m = new T.Mesh(flat, ringMat()); m.material.uniforms.m.value = 1; m.renderOrder = 4; return m; });
+  const quad = () => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(12), 3)); g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
+  const sheets = pool(20, () => { const m = new T.Mesh(quad(), sheetMat()); m.frustumCulled = false; m.renderOrder = 3; return m; });
+  // Easy only: a warm strip of light leading into the next gap.
+  const guide = pool(1, () => { const m = new T.Mesh(quad(), new T.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })); m.frustumCulled = false; m.renderOrder = 2; return m; })[0];
+  // The mark under the crane is exactly as wide as the part that can be hit.
+  const mark = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .95, depthWrite: false, depthTest: false })); mark.renderOrder = 6; scene.add(mark);
+  const arrows = pool(3, () => { const s = new T.Shape([[-.3, .34], [.02, 0], [-.3, -.34], [-.02, -.34], [.32, 0], [-.02, .34]].map(p => new T.Vector2(...p))); const m = new T.Mesh(new T.ShapeGeometry(s).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide })); m.renderOrder = 5; return m; });
   const spots = pool(70, () => { const m = new T.Mesh(flat, new T.MeshStandardMaterial({ map: glowTex, alphaMap: glowTex, color: '#1a0e08', transparent: true, roughness: .05, envMapIntensity: 1.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })); m.renderOrder = 1; return m; });
   const water = new T.MeshPhysicalMaterial({ color: '#d9f4ff', emissive: '#7fc4dd', emissiveIntensity: .45, transparent: true, opacity: .62, roughness: .02, envMapIntensity: 2.4 });
   const dropG = lathe([[0, -.5], [.22, -.44], [.38, -.25], [.42, 0], [.34, .3], [.18, .72], [.06, 1.15], [0, 1.6]], 18);
-  const drops = pool(56, () => { const m = new T.Mesh(dropG, water); m.castShadow = true; return m; });
-  let wi = 0, si = 0;
-  const wave = (x, z, r) => { const w = waves[wi++ % waves.length]; w.visible = true; w.position.set(x, .03, z); w.scale.setScalar(r); w.userData.t = 0; };
+  const drops = pool(170, () => { const m = new T.Mesh(dropG, water); m.castShadow = true; return m; });
+  let si = 0;
   const spot = (x, z, r, c = '#1a0e08', o = .55) => { const s = spots[si++ % spots.length]; s.visible = true; s.position.set(x, .008 + (si % 20) * .0004, z); s.scale.set(r, 1, r * rnd(1.2, .9)); s.material.color.set(c); s.userData = { t: 0, o }; };
   const PN = 420, pp = new Float32Array(PN * 3).fill(-50), pv = new Float32Array(PN * 3), pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pp, 3)); let pi = 0;
   const beads = new T.Points(pg, new T.PointsMaterial({ map: glowTex, color: '#dcf6ff', size: .15, transparent: true, depthWrite: false })); beads.frustumCulled = false; scene.add(beads);
@@ -233,19 +235,33 @@ window.makeWorld = function (canvas) {
     wings[0].rotation.z = -(flap - s.L * .62) * (1 - pulp); wings[1].rotation.z = (flap - s.R * .62) * (1 - pulp);
     wings[0].rotation.x = s.L * .16; wings[1].rotation.x = s.R * .16;
     for (const k of ['L', 'R', 'body']) { const w = k === 'body' ? soak : s[k]; mats[k].color.lerpColors(dryC, wetC, Math.min(1, w * 1.1)); mats[k].roughness = .8 - w * .62; mats[k].envMapIntensity = .5 + w * 1.1; mats[k].emissiveIntensity = .1 * (1 - w); }
-    if (hop) { const h = Math.min(1, hop / .75), e = h * h * (3 - 2 * h); crane.position.set(s.x * (1 - e), Math.sin(Math.min(1, h * 1.02) * Math.PI) * 4.6 + e * .95, cz + e * -3.4); crane.scale.setScalar(1.08 - e * .3); }
-    else crane.scale.setScalar(1.08);
+    if (hop) { const h = Math.min(1, hop / .75), e = h * h * (3 - 2 * h); crane.position.set(s.x * (1 - e), Math.sin(Math.min(1, h * 1.02) * Math.PI) * 4.6 + e * .95, cz + e * -9.5); crane.scale.setScalar(.9 - e * .12); }
+    else crane.scale.setScalar(menu ? 1.08 : .9);
     const open = hop ? Math.sin(Math.min(1, hop / .95) * Math.PI) : 0; lid.position.set(open * 1.9, 3.42 + open * 1.5, 0); lid.rotation.z = -open * .9;
     // dye bleeds out behind soaked paper
-    trail -= dt; if (soak > .12 && trail < 0 && !menu && mode === 'play') { trail = .3 - soak * .16; const sd = list < 0 ? -1 : 1; spot(s.x + sd * rnd(.5, .1), cz + .25, .1 + soak * .16, '#8c1408', .8); if (soak > .3) burst(s.x + sd * .55, .35, cz, 1, .4); }
+    trail -= dt; if (soak > .12 && trail < 0 && !menu && mode === 'play') { trail = .3 - soak * .16; const sd = list < 0 ? -1 : 1; spot(s.x + sd * rnd(.4, .1), cz + .3, .07 + soak * .1, '#8c1408', .7); if (soak > .3) burst(s.x + sd * .55, .35, cz, 1, .4); }
 
-    // rings and drops
-    rings.forEach((m, i) => { const p = s.drops[i], d = drops[i]; m.visible = d.visible = !!p; if (!p) return;
-      const k = Math.min(1, (s.t - p.born) / (p.at - p.born)), left = p.at - s.t, u = m.material.uniforms;
-      m.position.set(p.x, .02 + i * .0003, p.z); m.scale.setScalar((p.r + .1) / .78); u.p.value = k; u.t.value = clock + i;
-      u.a.value = k > p.fade ? Math.max(0, 1 - (k - p.fade) * 9) : 1;
-      const f = Math.max(0, left) / .42; d.visible = f < 1; d.position.set(p.x - p.slant * f, .2 + f * 9, p.z); d.scale.setScalar(p.r * 1.25); d.rotation.z = -Math.atan(p.slant / 9); });
-    for (const w of waves) if (w.visible) { const t = w.userData.t += dt * 2.1; w.material.uniforms.p.value = t; if (t >= 1) w.visible = false; }
+    // rain sheets: z runs away from the crane, and distance is time
+    { let n = 0, dn = 0; const play = mode !== 'menu' && !s.over;
+      if (play) for (const p of s.sheets) {
+        const near = (s.t - p.at) * p.v, z = x => Math.max(-10.5, near - p.skew * p.v * x), d = Math.max(0, -near);
+        if (near > 4.5) continue;
+        const fade = p.dim < 1 ? p.dim + (1 - p.dim) * Math.min(1, Math.max(0, (d - 3.4) / 1.6)) : 1, seen = near > 0 ? 1 : fade;
+        for (const [a, b] of p.spans) {
+          if (b - a < .05 || n >= sheets.length) continue;
+          const m = sheets[n++], q = m.geometry.attributes.position, u = m.material.uniforms; m.visible = true;
+          q.array.set([a, .025, cz + z(a), b, .025, cz + z(b), b, .025, cz + z(b) - p.len, a, .025, cz + z(a) - p.len]); q.needsUpdate = true;
+          u.a.value = seen * Math.min(1, (s.t - p.born) * 4); u.t.value = clock; u.size.value.set(b - a, p.len);
+          for (let i = 0, k = Math.ceil((b - a) * 6 * p.len); i < k && dn < drops.length; i++) { // drops only ever fall inside the blue
+            const o = drops[dn++], h = (i * .618 + p.born * 3.7) % 1, x = a + .12 + (b - a - .24) * ((i + .5) / k), f = (clock * 3.2 + h) % 1; o.visible = seen > .5;
+            o.position.set(x, 1.15 * (1 - f) + .06, cz + z(x) - p.len * (.15 + .7 * ((h * 7.3) % 1))); o.scale.set(.07, .13, .07); o.rotation.z = 0; }
+        }
+      }
+      for (; n < sheets.length; n++) sheets[n].visible = false; for (; dn < drops.length; dn++) drops[dn].visible = false;
+      const g = play && s.cfg.guide && s.sheets.find(p => p.gap !== null && s.t < p.at + .15); guide.visible = !!g;
+      if (g && g.at - s.t < .15) guide.visible = false; else if (g) { const h = s.cfg.gap * .55, far = Math.min(9.5, (g.at - s.t) * g.v); guide.geometry.attributes.position.array.set([g.gap - h, .02, cz - .55, g.gap + h, .02, cz - .55, g.gap + h, .02, cz - far, g.gap - h, .02, cz - far]); guide.geometry.attributes.position.needsUpdate = true; guide.material.opacity = g.dim < 1 && far < 3.4 ? .12 : .5; }
+      mark.visible = play; mark.position.set(s.x, .04, cz + .02); mark.scale.set(.4, 1, .13); mark.material.color.set(s.danger ? '#ff2d1c' : '#ffffff');
+      const w = play ? s.gust : null; arrows.forEach((m, i) => { m.visible = !!w; if (!w) return; m.position.set(s.x + w.dir * (.75 + i * .42), .5, cz); m.scale.setScalar(.8); m.rotation.x = 0; m.rotation.y = w.dir < 0 ? Math.PI : 0; m.material.opacity = .25 + .75 * Math.max(0, Math.sin(clock * 9 - i * 1.1)); }); }
     for (const q of spots) if (q.visible) { const t = q.userData.t += dt / 9; q.material.opacity = q.userData.o * Math.min(1, (1 - t) * 2); if (t >= 1) q.visible = false; }
     for (let i = 0; i < PN; i++) { const k = i * 3; if (pp[k + 1] < -2) continue; pv[k + 1] -= 11 * dt; for (let j = 0; j < 3; j++) pp[k + j] += pv[k + j] * dt; if (pp[k + 1] < 0) pp[k + 1] = -50; } pg.attributes.position.needsUpdate = true;
 
@@ -253,7 +269,7 @@ window.makeWorld = function (canvas) {
     const wantLevel = dawn > .1 ? 0 : menu ? .6 : .45 + s.section * .11; level += (wantLevel - level) * Math.min(1, dt * 2);
     slant += ((s.wind * 1.6 + s.omen * 1.2 + (s.section === 3 || s.section >= 4 ? s.dir * 2.2 : 0)) - slant) * Math.min(1, dt * 3);
     { const q = rain.geometry.attributes.position, A = q.array; rain.geometry.setDrawRange(0, Math.floor(RN * level) * 2);
-      for (let i = 0; i < RN; i++) { const r = rp[i]; r[1] -= r[3] * dt; r[0] += slant * 2 * dt; if (r[1] < -4) { r[1] = 11; r[0] = rnd(26); r[2] = rnd(44); } const x = r[0] - 15, z = cam.position.z - 2.5 - r[2]; A.set([x, r[1], z, x - slant * .05, r[1] + .75, z], i * 6); } q.needsUpdate = true; }
+      for (let i = 0; i < RN; i++) { const r = rp[i]; r[1] -= r[3] * dt; r[0] += slant * 2 * dt; if (r[1] < -4) { r[1] = 11; r[0] = rnd(26); r[2] = rnd(44); } const x = r[0] - 28.8, z = cam.position.z - 2.5 - r[2]; A.set([x, r[1], z, x - slant * .05, r[1] + .75, z], i * 6); } q.needsUpdate = true; }
     { const w = s.wind, q = gale.geometry.attributes.position, A = q.array; gale.material.opacity = Math.min(.55, Math.abs(w) * .4); for (let i = 0; i < GN; i++) { const r = gp[i]; r[0] = ((r[0] + w * 9 * dt) % 14 + 14) % 14; const x = r[0] - 7, z = cz + 3 - r[2]; A.set([x, r[1], z, x - Math.sign(w) * r[3], r[1] + .04, z], i * 6); } q.needsUpdate = true; }
 
     // the doll swings toward the coming gust
@@ -265,22 +281,23 @@ window.makeWorld = function (canvas) {
     mouth.rotation.z = Math.PI * (dawn > .5 ? 1 : 0); mouth.position.y = dawn > .5 ? 1.88 : 1.5; mouth.position.z = dawn > .5 ? 1.09 : 1; mouth.rotation.x = dawn > .5 ? 0 : .35;
 
     // light
-    lamp += ((s.section === 4 && mode !== 'menu' ? .1 : 1) - lamp) * Math.min(1, dt * 3); flash = Math.max(0, flash - dt * 2.2);
-    const f = flash * flash * (calm ? .25 : 1); glassM.color.setScalar(lamp); patches.opacity = .2 * lamp; warm.intensity = 13 * lamp;
+    lamp += ((s.section === 4 && mode !== 'menu' ? .3 : 1) - lamp) * Math.min(1, dt * 3); flash = Math.max(0, flash - dt * 2.2);
+    const f = flash * flash * (calm ? .25 : 1); glassM.color.setScalar(lamp); patches.opacity = .12 * lamp; warm.intensity = 13 * lamp;
     moon.intensity = 2.1 + f * 5 + dawn * 1.2; moon.color.lerpColors(new T.Color('#cfe9f5'), new T.Color('#ffd9ae'), dawn); sky.material.color.setRGB(1 + f * 1.6 + dawn * .9, 1 + f * 1.8 + dawn * .55, 1 + f * 2 + dawn * .3);
     moon.position.set(s.x - 4.5, 11, cz + 3); moon.target.position.set(s.x, 0, cz - 2.5); warm.position.set(2.1, 2.1, cz - .8);
     jarGlow.material.opacity = .5 + Math.sin(clock * 2) * .05 + dawn * .25;
 
     // camera: behind and above; pulled back on tall screens so the whole sill fits
     shake = Math.max(0, shake - dt * 2.4); const sh = shake * shake * (calm ? .02 : .16), tall = Math.max(0, 1 - a);
-    hero += ((menu ? 1 : 0) - hero) * Math.min(1, dt * 2.6); const H = hero, close = Math.max(0, 1 - (300 - s.d) / 45) * (1 - H);
+    hero += ((menu ? 1 : 0) - hero) * Math.min(1, dt * 2.6); const H = hero, close = Math.max(0, 1 - (300 - s.d) / 30) * (1 - H);
     const back = 5.9 + tall * 2.6 - H * 1.3 + close * 1.4 + dawn * 2.6;
     const dist = back, half = 2.25; cam.fov = Math.min(86, Math.max(44, 2 * Math.atan(half / (dist * a)) * 57.3)) - H * Math.max(0, tall) * 10; cam.updateProjectionMatrix();
-    cam.position.set(s.x * .42 * (1 - H) + H * (.95 - tall * .95) + rnd(sh, -sh) + Math.sin(clock * .3) * .06 * H, 3.1 + tall * .9 - H * .8 + rnd(sh, -sh), cz + back);
-    cam.lookAt(s.x * .3 * (1 - H) + H * (.8 - tall * .8), .75 + tall * -.6 + close * 1.5 + dawn * 1.7 - H * tall * 2.1 + H * .1, cz - 6); cam.rotateZ(-s.wind * .012 * (calm ? 0 : 1));
+    const push = Math.min(1, hop / .75) ** 2 * 6;
+    cam.position.set(s.x * .42 * (1 - H) + H * (.95 - tall * .95) + rnd(sh, -sh) + Math.sin(clock * .3) * .06 * H, 3.9 + tall * 1.1 - H * 1.6 + rnd(sh, -sh), cz + back - push);
+    cam.lookAt(s.x * .3 * (1 - H) + H * (.8 - tall * .8), 0.35 + tall * -.5 + close * .5 + dawn * 1.7 - H * tall * 2.2 + H * .5, cz - 6 - push); cam.rotateZ(-s.wind * .012 * (calm ? 0 : 1));
     sky.position.set(0, 0, cam.position.z);
     gl.render(scene, cam);
   }
-  return { render, hit(x, z) { burst(x, .5, z, 34, 2.1); shake = 1; }, splash(e) { burst(e.x, .05, e.z, e.r > .3 ? 13 : 9, 1.25); wave(e.x, e.z, e.r * 2.6); spot(e.x, e.z, e.r * 1.9); },
-    bolt(k = 1) { flash = k; }, thump(k) { shake = Math.max(shake, k); }, clear() { for (const o of [...waves, ...spots]) o.visible = false; pp.fill(-50); shake = flash = 0; hop = pulp = 0; } };
+  return { render, hit(x, z) { burst(x, .5, z, 34, 2.1); shake = 1; }, land(e) { for (const [a, b] of e.spans) for (let x = a + .2; x < b; x += .45) burst(x, .05, e.z, 4, .9); },
+    bolt(k = 1) { flash = k; }, thump(k) { shake = Math.max(shake, k); }, clear() { for (const o of spots) o.visible = false; pp.fill(-50); shake = flash = 0; hop = pulp = 0; } };
 };

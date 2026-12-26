@@ -1,28 +1,30 @@
 // Rules of the game, with no drawing: rain patterns, wind, soaking, winning and losing.
 // Distances along the sill are in cm (0 to 300); x and z are world units.
 (function (root) {
-  const LEN = 300, CM = 0.1, SPEED = 5, EDGE = 1.75, BODY = 0.28;
+  const LEN = 300, CM = 0.1, SPEED = 5, EDGE = 1.75, BODY = 0.2;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   const SECTIONS = [
-    { name: 'First drops', tip: 'Rings on the wood show where a drop will land.' },
-    { name: 'Two at a time', tip: 'One aims at you. The other cuts off your escape.' },
-    { name: 'The wind joins in', tip: 'Watch the doll. It swings the way the gust will blow.' },
-    { name: 'Curtains', tip: 'Every sheet of rain has one gap.' },
-    { name: 'Lamps out', tip: 'The rings fade early. Remember where they were.' },
-    { name: 'The whole sky', tip: 'Everything at once, then one silent flash.' }
+    { name: 'First drops', tip: 'Blue is rain. Keep the white mark out of it.' },
+    { name: 'Pick a side', tip: 'The rain blocks one whole side. Slip round to the other.' },
+    { name: 'The wind joins in', tip: 'The arrows show where the gust will push you. Steer against it.' },
+    { name: 'Curtains', tip: 'Every curtain has one gap. Line up with it early.' },
+    { name: 'Lamps out', tip: 'The rain fades as it gets close. Remember the gap.' },
+    { name: 'The whole sky', tip: 'Take one gap, then look for the next.' }
   ];
-  // lead = warning time, gap = how often, room = half width of a safe gap
+  // speed = how fast rain comes down the sill, gap = half width of a safe gap, pace = time between sheets,
+  // harm = how much a hit soaks, dim = how visible rain stays with the lamps out, guide = light the safe gap
   const STORMS = {
-    shower: { name: 'Shower', note: 'Normal', lead: 1, gap: 1, room: 0.77, wind: 1 },
-    storm: { name: 'Storm', note: 'Hard', lead: 0.84, gap: 0.88, room: 0.73, wind: 1.2 },
-    typhoon: { name: 'Typhoon', note: 'Very hard', lead: 0.72, gap: 0.8, room: 0.7, wind: 1.3 }
+    shower: { name: 'Shower', note: 'Easy', speed: 4.4, gap: 0.62, pace: 1.12, harm: 0.7, wind: 0.8, dim: 0.35, guide: true },
+    storm: { name: 'Storm', note: 'Hard', speed: 6, gap: 0.5, pace: 0.84, harm: 1, wind: 1.1, dim: 0.1, guide: false },
+    typhoon: { name: 'Typhoon', note: 'Very hard', speed: 7.6, gap: 0.43, pace: 0.66, harm: 1.2, wind: 1.35, dim: 0, guide: false }
   };
+  const VIEW = 9.5, WALL = 2.05;
 
   class Sim {
     constructor(storm = 'shower', from = 0, rnd = Math.random) {
       Object.assign(this, { cfg: STORMS[storm], rnd, from, d: from, t: 0, x: 0, v: 0, L: 0, R: 0,
-        wind: 0, gust: null, omen: 0, drops: [], events: [], over: null, section: -1,
+        wind: 0, gust: null, omen: 0, sheets: [], events: [], over: null, section: -1,
         next: 1.2, nextGust: 0, beat: 0, dir: 1, safe: 0, hits: 0, finale: 0 });
     }
     get soak() { return (this.L + this.R) / 2; }
@@ -31,27 +33,24 @@
     get vmax() { return 3.7 * (1 - 0.5 * this.soak); }
     emit(type, o = {}) { this.events.push({ type, ...o }); }
 
-    drop(x, lead, r = 0.34, o = {}) {
-      const at = this.t + lead;
-      this.drops.push({ x, r, born: this.t, at, z: -(this.d + SPEED * lead) * CM + (o.dz || 0),
-        fade: o.fade || 9, slant: o.slant || 0 });
+    // Rain travels down the sill as a sheet covering one or more spans of x.
+    // It reaches the crane at time `at`; `skew` makes one end arrive later, so the sheet runs diagonally.
+    sheet(spans, o = {}) {
+      const v = this.cfg.speed;
+      const p = { spans, v, at: this.t + (o.view || VIEW) / v, len: o.len || 0.8, skew: (o.skew || 0) / v, gap: o.gap ?? null, born: this.t, dim: o.dim ?? 1 };
+      this.sheets.push(p);
+      return p;
     }
-    // A sheet of drops across the whole sill, leaving one gap the player can reach.
-    curtain(lead, o = {}) {
-      const reach = Math.min(1.5, this.vmax * lead * 0.55), room = this.cfg.room;
-      let g = this.x + (this.rnd() * 2 - 1) * reach;
-      if (Math.abs(g - this.x) < 0.5) g = this.x + (this.x > 0 ? -1 : 1) * Math.min(reach, 0.8);
-      g = clamp(g, -1.4, 1.4);
-      const step = 0.47, n = 9, dir = this.dir = -this.dir, stag = o.stagger ?? 0.06;
-      for (let i = 0; i < n; i++) {
-        const x = (i - (n - 1) / 2) * step;
-        if (Math.abs(x - g) < room) continue;
-        const k = dir > 0 ? i : n - 1 - i;
-        for (let row = 0; row < (o.rows || 1); row++)
-          this.drop(x, lead + k * stag, 0.29, { dz: -row * 0.62, fade: o.fade, slant: dir * 2.6 });
-      }
-      this.safe = g;
-      this.emit('curtain', { dir });
+    patch(x, half, o) { return this.sheet([[Math.max(-WALL, x - half), Math.min(WALL, x + half)]], o); }
+    // A curtain across the whole sill with one gap, always within reach of the gap before it.
+    curtain(o = {}) {
+      const half = this.cfg.gap * (o.wide || 1), from = this.safe, far = 0.7 + this.rnd() * 0.65;
+      let side = this.rnd() < 0.5 ? -1 : 1;
+      if (Math.abs(from + side * far) > 1.25) side = -side;
+      const g = clamp(from + side * far, -1.25, 1.25);
+      this.dir = -this.dir; this.safe = g;
+      this.sheet([[-WALL, g - half], [g + half, WALL]], { skew: this.dir * 0.42, gap: g, ...o });
+      this.emit('curtain', { dir: this.dir });
       return g;
     }
     blow(dir, len, power) {
@@ -59,37 +58,33 @@
       this.emit('gust', { dir });
     }
 
+    // Sends the next piece of rain and returns the wait before the one after it.
     pattern() {
-      const c = this.cfg, r = this.rnd, aim = s => clamp(this.x + (r() * 2 - 1) * s, -EDGE, EDGE);
-      const far = () => { const s = this.x > 0 ? -1 : 1; return clamp(this.x + s * (1.05 + r() * 0.9), -EDGE, EDGE); };
-      const deco = () => this.drop((r() * 2 - 1) * EDGE, 1.3, 0.24, { dz: (r() < 0.5 ? 1.2 : -1.2) - r() });
+      const r = this.rnd, x = clamp(this.x, -1.3, 1.3);
       this.beat++;
       switch (this.section) {
         case 0:
-          this.drop(aim(0.3), 1.3 * c.lead, 0.4); deco();
-          return 1.0;
-        case 1:
-          this.drop(aim(0.2), 1.15 * c.lead, 0.38); this.drop(far(), 1.3 * c.lead, 0.36);
-          if (this.beat % 2) deco();
-          return 0.88;
+          this.patch(x, 0.55);
+          return 1.5;
+        case 1: { // blocks where you are and one side; the other side stays open
+          const side = Math.abs(x) > 0.35 ? Math.sign(x) : r() < 0.5 ? -1 : 1;
+          this.sheet([side > 0 ? [x - 0.5, WALL] : [-WALL, x + 0.5]], { gap: null });
+          return 1.45;
+        }
         case 2: {
-          const g = this.gust, push = g ? g.dir * 0.75 : 0;
-          this.drop(clamp(this.x + push + (r() - 0.5) * 0.3, -EDGE, EDGE), 1.1 * c.lead, 0.4);
-          if (this.beat % 2) this.drop(clamp(this.x - push * 1.9, -EDGE, EDGE), 1.45 * c.lead, 0.32);
-          return 0.98;
+          const g = this.gust;
+          this.patch(clamp(x + (g ? g.dir * 0.7 : 0), -1.4, 1.4), 0.55);
+          return 1.5;
         }
         case 3:
-          this.curtain(1.25 * c.lead);
-          return 1.3;
+          this.curtain({ wide: 1.1 });
+          return 1.55;
         case 4:
-          if (this.beat % 3 === 0) { this.drop(aim(0.1), 1.1 * c.lead, 0.42, { fade: 0.5 }); this.drop(far(), 1.1 * c.lead, 0.38, { fade: 0.5 }); return 0.95; }
-          this.curtain(1.3 * c.lead, { fade: 0.55 });
-          return 1.4;
-        default: {
-          const lead = 1.1 * c.lead, g = this.curtain(lead, { stagger: 0.045 });
-          if (this.beat % 2) this.drop(clamp(g + (r() - 0.5) * 0.2, -EDGE, EDGE), lead + 0.8, 0.34);
-          return 1.42;
-        }
+          this.curtain({ wide: 1.1, dim: this.cfg.dim });
+          return 1.6;
+        default:
+          this.curtain({ wide: 1 });
+          return this.beat % 3 ? 1.15 : 1.7;
       }
     }
 
@@ -102,20 +97,21 @@
       const s = Math.min(5, Math.floor(this.d / 50));
       if (s !== this.section) {
         this.section = s; this.beat = 0;
-        this.next = this.t + (s ? 1.1 : 0.9); this.nextGust = this.t + 0.7;
+        this.next = this.t + 0.5; this.nextGust = this.t + 1.2; this.safe = clamp(this.x, -1.25, 1.25);
         this.emit('section', { index: s });
       }
 
-      // Rain. The last 14 cm hold their breath for a single all-over strike.
-      if (this.d < LEN - 14) {
-        if (this.t >= this.next) this.next = this.t + this.pattern() * c.gap;
-        if ((s === 2 || s === 5) && !this.gust && this.t >= this.nextGust) {
-          this.blow(this.rnd() < 0.5 ? -1 : 1, s === 2 ? 1.3 : 0.8, s === 2 ? 1.4 : 1.2);
-          this.nextGust = this.t + (s === 2 ? 3.1 : 4.2);
+      // Rain stops being sent early enough for the sill to clear before the last, deepest curtain.
+      const travel = SPEED * VIEW / c.speed;
+      if (this.d < LEN - 9 - travel) {
+        if (this.t >= this.next) this.next = this.t + this.pattern() * c.pace;
+        if (s === 2 && !this.gust && this.t >= this.nextGust) {
+          this.blow(this.rnd() < 0.5 ? -1 : 1, 1.2, 1.3);
+          this.nextGust = this.t + 3.4;
         }
-      } else if (!this.finale && this.d > LEN - 10.5) {
-        this.finale = this.t + 1.55;
-        this.curtain(1.55, { stagger: 0, rows: 3, fade: 0.7 });
+      } else if (!this.finale && this.d > LEN - 3 - travel) {
+        this.finale = this.t + VIEW / c.speed;
+        this.curtain({ len: 2.2, wide: 1.1, skew: 0 });
         this.emit('hush');
       }
 
@@ -138,27 +134,28 @@
       this.x += (this.v + this.wind + list * 0.55) * dt;
       if (Math.abs(this.x) > EDGE) { this.x = clamp(this.x, -EDGE, EDGE); this.v *= 0.3; }
 
-      let flash = false;
-      this.drops = this.drops.filter(p => {
-        if (this.t < p.at) return true;
-        const dx = p.x - this.x, dz = p.z - this.z, dist = Math.hypot(dx, dz), reach = p.r + BODY;
-        const hit = dist < reach && this.t > (this.immune || 0);
-        if (hit) {
-          const amt = 0.2 + 0.12 * (1 - dist / reach), right = clamp(0.5 + dx * 1.6, 0, 1);
+      this.danger = false; let next = true;
+      this.sheets = this.sheets.filter(p => {
+        const since = this.t - p.at - p.skew * this.x;
+        const span = p.spans.find(([a, b]) => this.x + BODY > a && this.x - BODY < b);
+        if (next && since < p.len / p.v) { next = false; this.danger = !!span; }
+        if (since < 0) return true;
+        if (!p.landed) { p.landed = true; this.emit(p.at === this.finale ? 'flash' : 'land', { spans: p.spans }); }
+        if (span && since < p.len / p.v && this.t > (this.immune || 0)) {
+          // The side facing the rain takes most of it.
+          const lean = clamp(((span[0] + span[1]) / 2 - this.x) * 1.6, -1, 1), right = 0.5 + lean * 0.38, amt = 0.3 * c.harm;
           this.L += amt * (1 - right); this.R += amt * right;
           if (this.L > 1) { this.R += this.L - 1; this.L = 1; }
           if (this.R > 1) { this.L = Math.min(1, this.L + this.R - 1); this.R = 1; }
-          this.immune = this.t + 0.4; this.hits++;
-          this.emit('hit', { x: p.x, z: p.z, side: Math.sign(dx) || 1 });
+          this.immune = this.t + 0.7; this.hits++;
+          this.emit('hit', { x: this.x + lean * 0.3, z: this.z, side: lean < 0 ? -1 : 1 });
         }
-        if (this.finale && !flash && Math.abs(p.at - this.finale) < 0.02) { flash = true; this.emit('flash'); }
-        this.emit('splash', { x: p.x, z: p.z, r: p.r, hit, near: !hit && dist < reach + 0.22 });
-        return false;
+        return since < 0.9;
       });
 
       if (this.dry < 10) { this.over = 'pulp'; this.emit('pulp'); }
       else if (this.d >= LEN) { this.over = 'home'; this.emit('home'); }
     }
   }
-  root.CraneSim = { Sim, SECTIONS, STORMS, LEN, CM, EDGE, BODY };
+  root.CraneSim = { Sim, SECTIONS, STORMS, LEN, CM, EDGE, BODY, VIEW };
 })(typeof window === 'undefined' ? globalThis : window);

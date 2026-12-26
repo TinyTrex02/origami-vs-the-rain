@@ -30,7 +30,7 @@ h1{margin:0;font-size:clamp(40px,5.6vw,72px);line-height:1.02;text-shadow:0 2px 
 #track{position:absolute;left:0;right:0;top:0;height:5px;background:repeating-linear-gradient(90deg,transparent 0 calc(16.666% - 2px),#f6efe2aa calc(16.666% - 2px) 16.666%),#0a171e88}
 #fill{display:block;height:100%;width:0;background:var(--red)}
 #corner{position:fixed;z-index:3;right:max(12px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));font-size:14px;text-shadow:0 1px 8px #000}
-#call{position:fixed;left:0;right:0;top:40%;text-align:center;padding:0 20px;pointer-events:none;opacity:0;transition:opacity .35s;text-shadow:0 2px 16px #000}
+#call{position:fixed;left:0;right:0;top:19%;text-align:center;padding:0 20px;pointer-events:none;opacity:0;transition:opacity .35s;text-shadow:0 2px 16px #000}
 #call.on{opacity:1}#call strong{display:block;font-size:clamp(30px,5vw,46px);line-height:1.1}
 #hint{position:fixed;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));text-align:center;font-weight:700;pointer-events:none;text-shadow:0 1px 8px #000}
 #end{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 32px));background:#10222bee;padding:30px 28px 18px;text-align:center}

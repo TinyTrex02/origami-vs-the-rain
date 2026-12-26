@@ -1,7 +1,7 @@
 {
   const { Sim, SECTIONS, STORMS, LEN } = CraneSim, $ = id => document.getElementById(id);
   const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('crane-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('crane-' + k, JSON.stringify(v)); } catch {} } };
-  let mode = 'menu', storm = STORMS[store.get('storm')] ? store.get('storm') : 'shower', from = 0, best = store.get('best', {}), sim = new Sim(storm), acc = 0, last = 0, endAt = 0, callT = 0;
+  let mode = 'menu', storm = STORMS[store.get('storm')] ? store.get('storm') : 'shower', from = 0, best = store.get('best2', {}), sim = new Sim(storm), acc = 0, last = 0, endAt = 0, callT = 0;
   const keys = { l: 0, r: 0 }; let drag = null;
   const world = makeWorld($('view')), sound = makeSound();
 
@@ -36,21 +36,21 @@
   function resume() { mode = 'play'; sound.sleep(false); show(); $('view').focus({ preventScroll: true }); }
   function finish() {
     mode = 'end'; const home = sim.over === 'home', dry = Math.max(1, Math.round(sim.dry)), cm = Math.floor(sim.d), b = best[storm]; let text, rec = false;
-    if (!from) { rec = !b || (home ? dry > (b.dry || 0) : !b.dry && cm > b.cm); if (rec) { best[storm] = { cm, dry: home ? dry : 0 }; store.set('best', best); } }
+    if (!from) { rec = !b || (home ? dry > (b.dry || 0) : !b.dry && cm > b.cm); if (rec) { best[storm] = { cm, dry: home ? dry : 0 }; store.set('best2', best); } }
     if (home) text = sim.hits ? `${dry}% dry after ${sim.hits} ${sim.hits === 1 ? 'hit' : 'hits'}. The stars make room for you.` : 'Not one drop touched you.';
     else text = `You got ${cm} cm. The jar was ${LEN - cm} cm away.\n${SECTIONS[sim.section].tip}`;
     if (rec) text += '\nYour best in this storm.'; else if (from) text += '\nPractice run.';
     $('endTitle').textContent = home ? 'Home and dry' : 'You are now papier-mâché'; $('endText').textContent = text; $('again').textContent = home ? 'Fly again' : 'Try again'; $('back').textContent = 'Change storm';
     $('end').className = home ? 'low' : ''; show(); info(); $('again').focus({ preventScroll: true });
   }
-  function call(name, tip, secs = 2.6) { $('callName').textContent = name; $('callTip').textContent = tip; $('call').className = 'on'; callT = secs; }
+  function call(name, tip, secs = 3.2) { $('callName').textContent = name; $('callTip').textContent = tip; $('call').className = 'on'; callT = secs; }
 
   const on = {
     section(e) { call(SECTIONS[e.index].name, SECTIONS[e.index].tip); if (e.index > 1) { world.bolt(.9); sound.thunder(); } },
     hit(e) { world.hit(e.x, e.z); sound.hit(); if (drag) navigator.vibrate?.(40); $('meter').className = 'hurt'; setTimeout(() => $('meter').className = '', 350); },
-    splash(e) { world.splash(e); sound.splash(e); },
+    land(e) { world.land({ ...e, z: sim.z }); sound.splash({ x: 0, near: true }); },
     gust(e) { sound.omen(e.dir); }, curtain() { sound.pluck(); },
-    hush() { call('Find the dry spot', '', 1.2); }, flash() { world.bolt(1); world.thump(.9); sound.thunder(); },
+    hush() { call('One last curtain', 'Find the gap.', 1.4); }, flash(e) { world.land({ ...e, z: sim.z }); world.bolt(1); world.thump(.9); sound.thunder(); },
     pulp() { sound.pulp(); endAt = 1.7; }, home() { sound.home(); endAt = 3; }
   };
   function steer() {
@@ -61,7 +61,7 @@
     if (mode === 'play') {
       if (!sim.over) { acc += dt; while (acc >= 1 / 120) { acc -= 1 / 120; sim.step(1 / 120, steer()); } }
       for (const e of sim.events) on[e.type]?.(e); sim.events.length = 0;
-      if (endAt) { sim.v *= .9; sim.wind *= .9; sim.drops.length = 0; if ((endAt -= dt) <= 0) finish(); }
+      if (endAt) { sim.v *= .9; sim.wind *= .9; if ((endAt -= dt) <= 0) finish(); }
       if (callT > 0 && (callT -= dt) <= 0) $('call').className = '';
       const dry = Math.max(0, sim.dry); $('dry').textContent = Math.round(dry); $('left').textContent = Math.ceil(LEN - sim.d); $('fill').style.width = sim.d / 3 + '%';
       $('wl').style.fill = `color-mix(in srgb,#2c4450 ${sim.L * 100}%,#e2402b)`; $('wr').style.fill = `color-mix(in srgb,#2c4450 ${sim.R * 100}%,#e2402b)`;
