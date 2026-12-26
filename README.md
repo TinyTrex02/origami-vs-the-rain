@@ -27,13 +27,14 @@ Then go to http://localhost:8000. An internet connection is needed for Three.js 
 
 ## How it works
 
-- Rings on the wood mark where each drop will land.
+- Rain comes down the sill towards you as blue sheets. The closer it is, the sooner it hits.
+- Only the white mark under the crane can be hit. It turns red when you are in the path of the next sheet.
 - A hit soaks the wing on that side. Wet paper is slower and slides towards its heavy side.
 - Below 10% dry, the run is over.
-- The rain changes every 50 cm: single drops, pairs, gusts, diagonal curtains, a blackout, then everything at once.
-- The hanging doll swings the way the next gust will blow.
+- The rain changes every 50 cm: single patches, blocked sides, gusts, diagonal curtains with one gap, a blackout, then fast curtains back to back.
+- Arrows and the hanging doll show which way the next gust will blow.
 
-There are three difficulties, and any section can be practised from the menu. Best runs are saved in the browser.
+Shower is the easy level and lights the way to each gap. Storm and Typhoon bring faster rain, narrower gaps and harder hits. Any section can be practised from the menu. Best runs are saved in the browser.
 
 ## Code
 
