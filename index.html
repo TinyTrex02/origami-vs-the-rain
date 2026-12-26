@@ -22,12 +22,14 @@
 </div>
 <div id="corner"><button id="pause" type="button" hidden>Pause</button><button id="mute" type="button" aria-pressed="false">Sound on</button></div>
 <div id="call" aria-live="polite"><strong id="callName"></strong><span id="callTip"></span></div>
-<div id="hint" hidden>← → or drag</div>
+<div id="pop" aria-live="polite"></div>
+<button id="flap" type="button" hidden><b>Flap</b><span id="pips"></span></button>
+<div id="hint" hidden>Move with ← → or drag</div>
 
 <main id="menu">
   <h1>Origami<br>vs.<br>the Rain</h1>
   <section>
-    <p id="lead">Reach the dry jar. Blue is rain: keep the white mark under your crane out of it.</p>
+    <p id="lead">Rain ghosts stole your paper stars. Dodge their water, grab the stars, then flap to send it back.</p>
     <div id="storms" role="radiogroup" aria-label="Choose a storm"></div>
     <button id="start" class="go" type="button">Start</button>
     <div id="practice"><span>Practise from</span><div id="froms" role="radiogroup" aria-label="Start distance in cm"></div></div>

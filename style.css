@@ -33,10 +33,16 @@ h1{margin:0;font-size:clamp(40px,5.6vw,72px);line-height:1.02;text-shadow:0 2px 
 #call{position:fixed;left:0;right:0;top:19%;text-align:center;padding:0 20px;pointer-events:none;opacity:0;transition:opacity .35s;text-shadow:0 2px 16px #000}
 #call.on{opacity:1}#call strong{display:block;font-size:clamp(30px,5vw,46px);line-height:1.1}
 #hint{position:fixed;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));text-align:center;font-weight:700;pointer-events:none;text-shadow:0 1px 8px #000}
+#flap{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));min-width:112px;min-height:72px;background:#12242dcc;touch-action:none}
+#flap b{display:block;font-size:20px;line-height:1.2}#pips{color:#ffc94a;font-size:19px;letter-spacing:2px}
+#flap.full{background:#ffc94a;color:#1b1a18;animation:beat .6s infinite alternate}#flap.full #pips{color:#8a4b00}
+@keyframes beat{to{transform:scale(1.08)}}
+#pop{position:fixed;left:0;right:0;top:58%;text-align:center;font:400 30px "Zen Antique",Georgia,serif;color:#ffe08a;text-shadow:0 2px 12px #000;opacity:0;pointer-events:none}
+#pop.on{animation:pop .9s}@keyframes pop{0%{opacity:0;transform:translateY(16px)}20%{opacity:1}100%{opacity:0;transform:translateY(-34px)}}
 #end{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 32px));background:#10222bee;padding:30px 28px 18px;text-align:center}
 #end.low{top:auto;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:18px 24px 8px}#end.low p{margin:6px 0 12px}
 #end h2{margin:0;font-size:clamp(32px,6vw,44px);line-height:1.08}#end p{margin:12px 0 20px;white-space:pre-line}
 #back{margin-top:6px}
-@media(max-width:600px){#lead{font-size:15px;font-weight:500;margin-bottom:10px}#menu section{padding:12px 12px 6px}#best{margin:0}}
+@media(max-width:600px){#hint{text-align:left;left:20px;right:150px}#lead{font-size:15px;font-weight:500;margin-bottom:10px}#menu section{padding:12px 12px 6px}#best{margin:0}}
 @media(max-height:620px){h1{font-size:40px}#lead,#practice{margin:0 0 6px}#best{display:none}}
-@media(prefers-reduced-motion:reduce){#call{transition:none}}
+@media(prefers-reduced-motion:reduce){#call{transition:none}#flap.full{animation:none}}

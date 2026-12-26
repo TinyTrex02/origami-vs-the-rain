@@ -1,4 +1,4 @@
-// Everything you see: sill, house, town, jar, doll, crane and rain. Units: 1 = 10 cm on the game's scale.
+// Everything you see: sill, house, town, jar, ghosts, crane and water. Units: 1 = 10 cm on the game's scale.
 window.makeWorld = function (canvas) {
   const T = THREE, V = (x, y, z) => new T.Vector3(x, y, z), END = -30;
   const rnd = (a = 1, b = 0) => b + Math.random() * (a - b);
@@ -105,7 +105,7 @@ window.makeWorld = function (canvas) {
   add(box(1, 5, zLen), dark, 2.95, -2.85, zMid);
   const glassM = new T.MeshBasicMaterial({ map: room }), patches = new T.MeshBasicMaterial({ map: patch, color: '#ff9a3c', transparent: true, opacity: .12, blending: T.AdditiveBlending, depthWrite: false });
   const bay = 5.2;
-  for (let i = -1; i < 9; i++) {
+  for (let i = -1; i < 10; i++) {
     const z = 4 - i * bay;
     const p = add(new T.PlaneGeometry(bay - .5, 5), glassM, 2.7, 3, z); p.rotation.y = -Math.PI / 2;
     add(box(.5, 6.4, .5), paint, 2.62, 3, z + bay / 2, scene, 1);
@@ -125,7 +125,7 @@ window.makeWorld = function (canvas) {
   }
 
   // ---------- the jar of paper stars ----------
-  const jar = new T.Group(); jar.position.set(0, 0, END - 9.5); scene.add(jar);
+  const jar = new T.Group(); jar.position.set(0, 0, END - 15); scene.add(jar);
   const glass = new T.MeshPhysicalMaterial({ color: '#c8e8ea', transparent: true, opacity: .2, roughness: .03, envMapIntensity: 2.6, side: T.DoubleSide, depthWrite: false });
   add(lathe([[0, .04], [1.2, .04], [1.4, .2], [1.45, .5], [1.45, 2.5], [1.2, 3], [1.05, 3.15], [1.05, 3.45]], 48), glass, 0, 0, 0, jar);
   const rim = new T.MeshBasicMaterial({ color: '#d8f4f2', transparent: true, opacity: .5 });
@@ -133,31 +133,37 @@ window.makeWorld = function (canvas) {
   for (const s of [-1, 1]) { const h = add(new T.CapsuleGeometry(.035, 1.7, 4, 8), rim, s * 1.2, 1.5, .62, jar); h.material = rim; }
   const lid = new T.Group(); lid.position.y = 3.42; jar.add(lid);
   const cork = std('#b88350', { roughness: .9 }); add(new T.CylinderGeometry(1.14, 1, .5, 36), cork, 0, .2, 0, lid, 1); add(new T.SphereGeometry(.24, 18, 12), cork, 0, .62, 0, lid, 1);
-  { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? .5 : 1; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); }
-    const g = new T.ExtrudeGeometry(s, { depth: .3, bevelEnabled: true, bevelSize: .16, bevelThickness: .2, bevelSegments: 1 });
+  let starG; { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? .5 : 1; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); }
+    const g = new T.ExtrudeGeometry(s, { depth: .3, bevelEnabled: true, bevelSize: .16, bevelThickness: .2, bevelSegments: 1 }); starG = g;
     const ms = ['#ffb72e', '#f2602a', '#ffe08a', '#2fa596', '#dc2f4c'].map(c => new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .3, flatShading: true }));
     for (let i = 0; i < 46; i++) { const a = i * 2.4, r = Math.sqrt((i % 14) / 14) * 1.12, m = add(g, ms[i % 5], Math.cos(a) * r, .28 + Math.floor(i / 14) * .27 + rnd(.12), Math.sin(a) * r, jar); m.scale.setScalar(.17); m.rotation.set(rnd(6), rnd(6), 0); } }
   const jarLight = new T.PointLight('#ffb04d', 6, 16, 1.4); jarLight.position.y = 1.4; jar.add(jarLight);
   const glow = (c, s, o, p, x = 0, y = 0, z = 0) => { const q = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: c, transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false, fog: false })); q.scale.setScalar(s); q.position.set(x, y, z); p.add(q); return q; };
   const jarGlow = glow('#ff9d35', 10, .6, jar, 0, 1.1, -.4);
 
-  // ---------- post frame and the rain doll, hung upside down ----------
-  for (const s of [-1, 1]) add(box(.45, 13, .45), paint, s * 3.6, 6, END - 11.5);
-  add(box(8.6, .5, .6), paint, 0, 11.3, END - 11.5); add(box(7.4, .26, .4), dark, 0, 10.4, END - 11.5);
-  const doll = new T.Group(); doll.position.set(0, 10.4, END - 11.3); scene.add(doll);
-  const cloth = std('#f3efe4', { roughness: .95, side: T.DoubleSide, emissive: '#5a7480', emissiveIntensity: .35 }), ink = new T.MeshBasicMaterial({ color: '#17191c' });
-  add(new T.CylinderGeometry(.025, .025, 1.3, 6), ink, 0, -.65, 0, doll);
-  const flip = new T.Group(); flip.position.y = -2.9; doll.add(flip);
-  { const g = new T.CylinderGeometry(.42, 1.75, 2.7, 60, 10, true), a = g.attributes.position; // pleated skirt; head at +y, whole thing starts inverted
-    for (let i = 0; i < a.count; i++) { const y = a.getY(i), t = (1.35 - y) / 2.7, an = Math.atan2(a.getZ(i), a.getX(i)), k = 1 + Math.sin(an * 9) * .16 * t; a.setX(i, a.getX(i) * k); a.setZ(i, a.getZ(i) * k); a.setY(i, y + Math.sin(an * 5) * .16 * t); } g.computeVertexNormals();
-    add(g, cloth, 0, -.15, 0, flip); add(new T.SphereGeometry(1.12, 32, 24), cloth, 0, 2, 0, flip);
-    const band = add(new T.TorusGeometry(.47, .1, 8, 28), std('#d5301f'), 0, 1.1, 0, flip); band.rotation.x = Math.PI / 2;
-    for (const s of [-1, 1]) { const b = add(new T.CapsuleGeometry(.07, .7, 4, 8), std('#d5301f'), s * .2, .75, .62, flip); b.rotation.set(-.25, 0, s * .3); } }
-  const eyes = [-1, 1].map(s => { const e = add(new T.SphereGeometry(.15, 16, 12), ink, s * .4, 2.05, 1.0, flip); e.scale.set(1, 1.25, .5); return e; });
-  const eyeGlow = eyes.map(e => glow('#bff0ff', 1.5, 0, flip, e.position.x, e.position.y, 1.25));
-  const mouth = add(new T.TorusGeometry(.32, .045, 8, 20, Math.PI), ink, 0, 1.6, 1.0, flip); mouth.rotation.set(.35, 0, Math.PI);
-  const brows = [-1, 1].map(s => { const b = add(new T.CapsuleGeometry(.045, .36, 4, 8), ink, s * .42, 2.4, .99, flip); b.rotation.set(-.3, 0, s * -1.15); return b; });
-  flip.rotation.z = Math.PI; flip.position.y = -2.6;
+  // ---------- post frame behind the jar ----------
+  for (const s of [-1, 1]) add(box(.45, 13, .45), paint, s * 3.6, 6, END - 17);
+  add(box(8.6, .5, .6), paint, 0, 11.3, END - 17); add(box(7.4, .26, .4), dark, 0, 10.4, END - 17);
+
+  // ---------- ghosts: one shape for the whole family ----------
+  const ink = new T.MeshBasicMaterial({ color: '#141a22' });
+  const ghostG = (() => { // a sheet over a head, with a scalloped hem
+    const g = lathe([[.56, 0], [.53, .12], [.47, .34], [.43, .58], [.4, .74], [.33, .92], [.2, 1.04], [.08, 1.09], [0, 1.1]], 48), a = g.attributes.position;
+    for (let i = 0; i < a.count; i++) { const y = a.getY(i), t = Math.max(0, 1 - y / .5), an = Math.atan2(a.getX(i), a.getZ(i)), k = 1 + Math.sin(an * 7) * .1 * t; a.setXYZ(i, a.getX(i) * k, y + Math.cos(an * 7) * .07 * t, a.getZ(i) * k); }
+    g.computeVertexNormals(); return g; })();
+  const ball8 = new T.SphereGeometry(1, 20, 14);
+  function makeGhost(big) {
+    const o = new T.Group(), m = std(big ? '#cfe0f2' : '#f2f8ff', { transparent: true, opacity: .96, side: T.DoubleSide, emissive: big ? '#5b83b5' : '#86a9cc', emissiveIntensity: .42, roughness: .6 }); scene.add(o);
+    const part = (sx, sy, sz, x, y, z, mat) => { const p = add(ball8, mat, x, y, z, o); p.scale.set(sx, sy, sz); return p; };
+    add(ghostG, m, 0, 0, 0, o, 1); const arms = [-1, 1].map(s => { const p = part(.09, .17, .09, s * .47, .5, .12, m); p.rotation.z = s * .9; return p; });
+    const eyes = [-1, 1].map(s => part(.062, .1, .04, s * .15, .76, .375, ink)), mouth = part(.07, .07, .04, 0, .57, .42, ink);
+    const pink = new T.MeshBasicMaterial({ color: '#ff9fb0', transparent: true, opacity: .75 }); if (!big) for (const s of [-1, 1]) part(.055, .032, .02, s * .27, .65, .345, pink);
+    const brows = big ? [-1, 1].map(s => { const b = add(new T.CapsuleGeometry(.022, .15, 4, 8), ink, s * .16, .9, .33, o); b.rotation.set(-.35, 0, s * -1.15); return b; }) : [];
+    const grin = add(new T.TorusGeometry(.12, .02, 8, 20, Math.PI), ink, 0, .66, .455, o); grin.rotation.z = Math.PI; grin.visible = false;
+    const halo = glow('#8fd0ff', 2.1, .22, o, 0, .5, -.25);
+    return { o, m, arms, eyes, mouth, pink, brows, grin, halo, x: 0, y: 0, z: 0, gone: 0, puff: 0 };
+  }
+  const minis = Array.from({ length: 6 }, () => makeGhost(false)), boss = makeGhost(true);
 
   // ---------- the crane ----------
   const crane = new T.Group(), body = new T.Group(); crane.add(body); scene.add(crane);
@@ -202,9 +208,11 @@ window.makeWorld = function (canvas) {
   const mark = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .95, depthWrite: false, depthTest: false })); mark.renderOrder = 6; scene.add(mark);
   const arrows = pool(3, () => { const s = new T.Shape([[-.3, .34], [.02, 0], [-.3, -.34], [-.02, -.34], [.32, 0], [-.02, .34]].map(p => new T.Vector2(...p))); const m = new T.Mesh(new T.ShapeGeometry(s).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide })); m.renderOrder = 5; return m; });
   const spots = pool(70, () => { const m = new T.Mesh(flat, new T.MeshStandardMaterial({ map: glowTex, alphaMap: glowTex, color: '#1a0e08', transparent: true, roughness: .05, envMapIntensity: 1.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })); m.renderOrder = 1; return m; });
-  const water = new T.MeshPhysicalMaterial({ color: '#d9f4ff', emissive: '#7fc4dd', emissiveIntensity: .45, transparent: true, opacity: .62, roughness: .02, envMapIntensity: 2.4 });
-  const dropG = lathe([[0, -.5], [.22, -.44], [.38, -.25], [.42, 0], [.34, .3], [.18, .72], [.06, 1.15], [0, 1.6]], 18);
-  const drops = pool(170, () => { const m = new T.Mesh(dropG, water); m.castShadow = true; return m; });
+  const balls = pool(26, () => { const m = new T.Mesh(ball8, new T.MeshStandardMaterial({ color: '#2b8cf0', emissive: '#0b4fae', emissiveIntensity: .7, roughness: .04, envMapIntensity: 2.6, transparent: true })); m.castShadow = true; m.renderOrder = 4; return m; });
+  const starM = new T.MeshStandardMaterial({ color: '#ffc21f', emissive: '#ff9a00', emissiveIntensity: .8, roughness: .35, flatShading: true });
+  const stars = pool(8, () => { const o = new T.Group(); const m = add(starG, starM, 0, 0, 0, o, 1); m.scale.setScalar(.27); glow('#ffc94a', 1.5, .5, o); return o; });
+  const ring = pool(1, () => new T.Mesh(new T.RingGeometry(.95, 1, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false, side: T.DoubleSide })))[0];
+  let returned = [], flapT = 0, pops = 0;
   let si = 0;
   const spot = (x, z, r, c = '#1a0e08', o = .55) => { const s = spots[si++ % spots.length]; s.visible = true; s.position.set(x, .008 + (si % 20) * .0004, z); s.scale.set(r, 1, r * rnd(1.2, .9)); s.material.color.set(c); s.userData = { t: 0, o }; };
   const PN = 420, pp = new Float32Array(PN * 3).fill(-50), pv = new Float32Array(PN * 3), pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pp, 3)); let pi = 0;
@@ -231,33 +239,63 @@ window.makeWorld = function (canvas) {
     crush(pulp * pulp * (3 - 2 * pulp));
     crane.position.set(s.x, .02 + Math.abs(roll) * .32 * (1 - pulp) + Math.sin(clock * 5) * .012 * (1 - soak), cz);
     body.rotation.set((menu ? 0 : -.05) + soak * .1, -s.v * .05, roll * (1 - pulp));
-    const flap = Math.sin(clock * (hop ? 24 : 6)) * (hop ? .5 : .05) * (1 - soak * .7);
+    const beat = flapT ? Math.sin(flapT * 19) * flapT * 1.3 : 0, flap = beat + Math.sin(clock * (hop ? 24 : 6)) * (hop ? .5 : .05) * (1 - soak * .7);
     wings[0].rotation.z = -(flap - s.L * .62) * (1 - pulp); wings[1].rotation.z = (flap - s.R * .62) * (1 - pulp);
     wings[0].rotation.x = s.L * .16; wings[1].rotation.x = s.R * .16;
     for (const k of ['L', 'R', 'body']) { const w = k === 'body' ? soak : s[k]; mats[k].color.lerpColors(dryC, wetC, Math.min(1, w * 1.1)); mats[k].roughness = .8 - w * .62; mats[k].envMapIntensity = .5 + w * 1.1; mats[k].emissiveIntensity = .1 * (1 - w); }
-    if (hop) { const h = Math.min(1, hop / .75), e = h * h * (3 - 2 * h); crane.position.set(s.x * (1 - e), Math.sin(Math.min(1, h * 1.02) * Math.PI) * 4.6 + e * .95, cz + e * -9.5); crane.scale.setScalar(.9 - e * .12); }
+    if (hop) { const h = Math.min(1, hop / .75), e = h * h * (3 - 2 * h); crane.position.set(s.x * (1 - e), Math.sin(Math.min(1, h * 1.02) * Math.PI) * 5.4 + e * .95, cz + e * -15); crane.scale.setScalar(.9 - e * .12); }
     else crane.scale.setScalar(menu ? 1.08 : .9);
     const open = hop ? Math.sin(Math.min(1, hop / .95) * Math.PI) : 0; lid.position.set(open * 1.9, 3.42 + open * 1.5, 0); lid.rotation.z = -open * .9;
     // dye bleeds out behind soaked paper
     trail -= dt; if (soak > .12 && trail < 0 && !menu && mode === 'play') { trail = .3 - soak * .16; const sd = list < 0 ? -1 : 1; spot(s.x + sd * rnd(.4, .1), cz + .3, .07 + soak * .1, '#8c1408', .7); if (soak > .3) burst(s.x + sd * .55, .35, cz, 1, .4); }
 
     // rain sheets: z runs away from the crane, and distance is time
-    { let n = 0, dn = 0; const play = mode !== 'menu' && !s.over;
+    { let n = 0, bn = 0; const play = mode !== 'menu' && !s.over, ghostZ = cz - CraneSim.VIEW - .5;
+      const ball = (x, y, z, rad, o = 1) => { if (bn >= balls.length || rad < .02) return; const m = balls[bn++], q = 1 + Math.sin(clock * 13 + bn * 2) * .06; m.visible = o > .02; m.position.set(x, y, z); m.scale.set(rad * q, rad / q, rad); m.material.opacity = .93 * o; };
+      let volley = null;
       if (play) for (const p of s.sheets) {
-        const near = (s.t - p.at) * p.v, z = x => Math.max(-10.5, near - p.skew * p.v * x), d = Math.max(0, -near);
-        if (near > 4.5) continue;
+        const k = Math.min(1, (s.t - p.born) / CraneSim.CHARGE), flying = s.t >= p.fire, near = flying ? (s.t - p.at) * p.v : -CraneSim.VIEW, z = x => near - p.skew * p.v * x, d = Math.max(0, -near);
+        if (s.t < p.fire + .22 || !volley) volley = p;
+        if (near > 5) continue;
         const fade = p.dim < 1 ? p.dim + (1 - p.dim) * Math.min(1, Math.max(0, (d - 3.4) / 1.6)) : 1, seen = near > 0 ? 1 : fade;
         for (const [a, b] of p.spans) {
-          if (b - a < .05 || n >= sheets.length) continue;
-          const m = sheets[n++], q = m.geometry.attributes.position, u = m.material.uniforms; m.visible = true;
-          q.array.set([a, .025, cz + z(a), b, .025, cz + z(b), b, .025, cz + z(b) - p.len, a, .025, cz + z(a) - p.len]); q.needsUpdate = true;
-          u.a.value = seen * Math.min(1, (s.t - p.born) * 4); u.t.value = clock; u.size.value.set(b - a, p.len);
-          for (let i = 0, k = Math.ceil((b - a) * 6 * p.len); i < k && dn < drops.length; i++) { // drops only ever fall inside the blue
-            const o = drops[dn++], h = (i * .618 + p.born * 3.7) % 1, x = a + .12 + (b - a - .24) * ((i + .5) / k), f = (clock * 3.2 + h) % 1; o.visible = seen > .5;
-            o.position.set(x, 1.15 * (1 - f) + .06, cz + z(x) - p.len * (.15 + .7 * ((h * 7.3) % 1))); o.scale.set(.07, .13, .07); o.rotation.z = 0; }
+          if (b - a < .05) continue;
+          if (flying && n < sheets.length) { const m = sheets[n++], q = m.geometry.attributes.position, u = m.material.uniforms; m.visible = true; // the wet track under the water
+            q.array.set([a, .025, cz + z(a), b, .025, cz + z(b), b, .025, cz + z(b) - p.len, a, .025, cz + z(a) - p.len]); q.needsUpdate = true;
+            u.a.value = seen * Math.min(1, (s.t - p.fire) * 6); u.t.value = clock; u.size.value.set(b - a, p.len); }
+          const c = p.big ? 1 : CraneSim.balls(b - a), wid = (b - a) / c, rad = Math.min(p.big ? 1.02 : .4, wid * .47);
+          for (let i = 0; i < c; i++) { const x = a + wid * (i + .5); if (p.hitAt !== undefined && Math.abs(x - p.hitAt) < wid * .6) continue; // this one burst on the crane
+            for (let row = 0; row < (p.big ? 1 : Math.round(p.len / .8)); row++) ball(x, rad + (1 - k) * .3, cz + z(x) - rad - row * .8, rad * k, seen); }
         }
       }
-      for (; n < sheets.length; n++) sheets[n].visible = false; for (; dn < drops.length; dn++) drops[dn].visible = false;
+      // flapped water flies back and pops whoever threw it
+      for (const f of returned) { f.t += dt * 2.6; const e = Math.min(1, f.t); ball(f.x + (f.to - f.x) * e, f.r + Math.sin(e * Math.PI) * 1.5, f.z + (ghostZ - f.z) * e, f.r); if (e >= 1) { burst(f.to, .7, ghostZ, 16, 2); f.big ? boss.gone = 1.1 : 0; } }
+      if (returned.length && (returned = returned.filter(f => f.t < 1)).length === 0) { minis.forEach((g, i) => { if (i < pops) { g.gone = 1.5; burst(g.x, .7, g.z, 22, 2.2); } }); }
+      for (; bn < balls.length; bn++) balls[bn].visible = false; for (; n < sheets.length; n++) sheets[n].visible = false;
+
+      // mini ghosts slide to where they will shoot from, puff up, and recoil
+      const slots = volley && !volley.big ? volley.spans.flatMap(([a, b]) => { const c = b - a < .05 ? 0 : CraneSim.balls(b - a); return Array.from({ length: c }, (_, i) => a + (b - a) * (i + .5) / c); }) : [];
+      const charge = volley ? Math.max(0, Math.min(1, (s.t - volley.born) / CraneSim.CHARGE)) : 0, kick = volley ? Math.max(0, 1 - Math.abs(s.t - volley.fire - .06) / .16) : 0;
+      const hide = play && s.section === 4 ? .1 : 1, bossIn = play && s.section === 5;
+      minis.forEach((g, i) => { const on = i < slots.length; let x = on ? slots[i] : (i - 2.5) * .78, y = on ? .12 : .35 + Math.sin(clock * 2.2 + i * 1.7) * .16, z = ghostZ;
+        if (play && slots.length && !on) { x = -2.6 - (i - slots.length) * .8; y = 1 + Math.sin(clock * 2.2 + i * 1.7) * .16; }
+        if (menu) { x = -.75 + i * .78 - (i > 2 ? .4 : 0); z = cz - 5.2 - (i % 3) * 1.3; }
+        const q = Math.min(1, dt * (on ? 15 : 7)); g.x += (x - g.x) * q; g.y += (y - g.y) * q; g.z = z + (on ? kick * -.45 : 0);
+        g.gone = Math.max(0, g.gone - dt); const show = s.over === 'home' ? Math.max(0, 1 - hop * 4) : g.gone > .35 ? 0 : 1 - g.gone / .35, puff = on && s.t < volley.fire ? charge : 0; g.puff += (puff - g.puff) * Math.min(1, dt * 22);
+        g.o.visible = show > .01; g.o.position.set(g.x, g.y, g.z); g.o.scale.set((.95 + g.puff * .16) * show, (.95 + g.puff * .1 - kick * (on ? .18 : 0)) * show, (.95 + g.puff * .2) * show);
+        g.o.rotation.set(on ? kick * .3 : 0, 0, Math.sin(clock * 3 + i) * .07); g.mouth.scale.set(.05 + g.puff * .06 + (on ? kick * .05 : 0), .045 + g.puff * .08 + (on ? kick * .05 : 0), .04); g.arms.forEach((a, j) => a.rotation.z = (j ? 1 : -1) * (.9 + g.puff * 1.2 + Math.sin(clock * 5 + i) * .15));
+        const f = 1 - Math.min(1, dt * 6); g.m.opacity = .96 * (hide + (g.m.opacity / .96 - hide) * f); g.pink.opacity = .75 * hide; g.halo.material.opacity = .22 * hide + g.puff * .35; });
+
+      // the big ghost waits over the jar, then joins the line
+      const g0 = boss, big = volley && volley.big, bx = bossIn ? (big ? (volley.spans[0][0] + volley.spans[0][1]) / 2 : Math.sin(clock * .9) * .8) : s.omen * 1.4 + Math.sin(clock * .6) * .5;
+      const tz = bossIn ? ghostZ - 1.5 : END - 14.5, depth = cam.position.z - tz, ty = bossIn ? (big ? .15 : 1.25) : Math.min(4.6, 3.4 + depth * .085 - 2.9 * (1 - dawn) + dawn * 4), bq = Math.min(1, dt * (big ? 9 : 3));
+      g0.x += (bx - g0.x) * bq; g0.y += (ty - g0.y) * bq; g0.z += (tz - g0.z) * Math.min(1, dt * 4); g0.gone = Math.max(0, g0.gone - dt);
+      const blow = Math.max(Math.abs(s.omen) * (s.gust && s.t < s.gust.start ? 1 : .6), big && s.t < volley.fire ? charge : 0); g0.puff += (blow - g0.puff) * Math.min(1, dt * 12);
+      const bs = 2.9 * (g0.gone > .3 ? .82 : 1); g0.o.position.set(g0.x, g0.y + Math.sin(clock * 1.7) * .15, g0.z); g0.o.scale.set(bs * (1 + g0.puff * .16), bs * (1 + g0.puff * .06), bs * (1 + g0.puff * .16)); g0.o.rotation.set(big ? kick * .25 : 0, s.gust ? s.gust.dir * .45 : 0, Math.sin(clock * 1.3) * .05 + (g0.gone ? Math.sin(clock * 40) * .1 : 0) - s.omen * .12);
+      const happy = dawn > .4; g0.grin.visible = happy; g0.mouth.visible = !happy; g0.brows.forEach(b => b.visible = !happy); g0.mouth.scale.set(.06 + g0.puff * .09, .03 + g0.puff * .11, .04); g0.halo.material.opacity = .25 + g0.puff * .3; g0.m.opacity = .96;
+
+      stars.forEach((o, i) => { const p = play && s.stars[i]; o.visible = !!p && s.t > p.fire; if (o.visible) { o.position.set(p.x, .5 + Math.sin(clock * 5 + i) * .07, cz + (s.t - p.at) * p.v); o.rotation.y = clock * 3.4; } });
+      flapT = Math.max(0, flapT - dt * 1.8); ring.visible = flapT > 0; if (ring.visible) { const e = 1 - flapT; ring.position.set(s.x, .1, cz - e * 3); ring.scale.setScalar(.5 + e * 6); ring.material.opacity = flapT * .8; }
       const g = play && s.cfg.guide && s.sheets.find(p => p.gap !== null && s.t < p.at + .15); guide.visible = !!g;
       if (g && g.at - s.t < .15) guide.visible = false; else if (g) { const h = s.cfg.gap * .55, far = Math.min(9.5, (g.at - s.t) * g.v); guide.geometry.attributes.position.array.set([g.gap - h, .02, cz - .55, g.gap + h, .02, cz - .55, g.gap + h, .02, cz - far, g.gap - h, .02, cz - far]); guide.geometry.attributes.position.needsUpdate = true; guide.material.opacity = g.dim < 1 && far < 3.4 ? .12 : .5; }
       mark.visible = play; mark.position.set(s.x, .04, cz + .02); mark.scale.set(.4, 1, .13); mark.material.color.set(s.danger ? '#ff2d1c' : '#ffffff');
@@ -272,14 +310,6 @@ window.makeWorld = function (canvas) {
       for (let i = 0; i < RN; i++) { const r = rp[i]; r[1] -= r[3] * dt; r[0] += slant * 2 * dt; if (r[1] < -4) { r[1] = 11; r[0] = rnd(26); r[2] = rnd(44); } const x = r[0] - 28.8, z = cam.position.z - 2.5 - r[2]; A.set([x, r[1], z, x - slant * .05, r[1] + .75, z], i * 6); } q.needsUpdate = true; }
     { const w = s.wind, q = gale.geometry.attributes.position, A = q.array; gale.material.opacity = Math.min(.55, Math.abs(w) * .4); for (let i = 0; i < GN; i++) { const r = gp[i]; r[0] = ((r[0] + w * 9 * dt) % 14 + 14) % 14; const x = r[0] - 7, z = cz + 3 - r[2]; A.set([x, r[1], z, x - Math.sign(w) * r[3], r[1] + .04, z], i * 6); } q.needsUpdate = true; }
 
-    // the doll swings toward the coming gust
-    const storm = menu ? .06 : .05 + s.section * .018; doll.rotation.z += ((s.omen * .5 + Math.sin(clock * 1.5) * storm) * (1 - dawn) - doll.rotation.z) * Math.min(1, dt * 7);
-    flip.rotation.z = Math.PI * (1 - dawn); flip.position.y = -2.6 - dawn * 1.7; flip.rotation.y = Math.sin(clock * .7) * .22 * (1 - dawn);
-    blink -= dt; if (blink < -.12) blink = rnd(4, 1.5); const ey = blink < 0 ? .12 : 1; eyes.forEach(e => e.scale.y = 1.25 * ey);
-    const rage = dawn > .1 || menu ? 0 : Math.max(Math.abs(s.omen) * .8, s.section >= 4 ? .75 : 0); eyeGlow.forEach(e => e.material.opacity += (rage - e.material.opacity) * Math.min(1, dt * 5));
-    for (const b of brows) b.visible = dawn < .5;
-    mouth.rotation.z = Math.PI * (dawn > .5 ? 1 : 0); mouth.position.y = dawn > .5 ? 1.88 : 1.5; mouth.position.z = dawn > .5 ? 1.09 : 1; mouth.rotation.x = dawn > .5 ? 0 : .35;
-
     // light
     lamp += ((s.section === 4 && mode !== 'menu' ? .3 : 1) - lamp) * Math.min(1, dt * 3); flash = Math.max(0, flash - dt * 2.2);
     const f = flash * flash * (calm ? .25 : 1); glassM.color.setScalar(lamp); patches.opacity = .12 * lamp; warm.intensity = 13 * lamp;
@@ -292,12 +322,16 @@ window.makeWorld = function (canvas) {
     hero += ((menu ? 1 : 0) - hero) * Math.min(1, dt * 2.6); const H = hero, close = Math.max(0, 1 - (300 - s.d) / 30) * (1 - H);
     const back = 5.9 + tall * 2.6 - H * 1.3 + close * 1.4 + dawn * 2.6;
     const dist = back, half = 2.25; cam.fov = Math.min(86, Math.max(44, 2 * Math.atan(half / (dist * a)) * 57.3)) - H * Math.max(0, tall) * 10; cam.updateProjectionMatrix();
-    const push = Math.min(1, hop / .75) ** 2 * 6;
+    const push = Math.min(1, hop / .75) ** 2 * 11;
     cam.position.set(s.x * .42 * (1 - H) + H * (.95 - tall * .95) + rnd(sh, -sh) + Math.sin(clock * .3) * .06 * H, 3.9 + tall * 1.1 - H * 1.6 + rnd(sh, -sh), cz + back - push);
     cam.lookAt(s.x * .3 * (1 - H) + H * (.8 - tall * .8), 0.35 + tall * -.5 + close * .5 + dawn * 1.7 - H * tall * 2.2 + H * .5, cz - 6 - push); cam.rotateZ(-s.wind * .012 * (calm ? 0 : 1));
     sky.position.set(0, 0, cam.position.z);
     gl.render(scene, cam);
   }
   return { render, hit(x, z) { burst(x, .5, z, 34, 2.1); shake = 1; }, land(e) { for (const [a, b] of e.spans) for (let x = a + .2; x < b; x += .45) burst(x, .05, e.z, 4, .9); },
-    bolt(k = 1) { flash = k; }, thump(k) { shake = Math.max(shake, k); }, clear() { for (const o of spots) o.visible = false; pp.fill(-50); shake = flash = 0; hop = pulp = 0; } };
+    flap(s, e) { flapT = 1; pops = e.pops; returned = []; const VIEW = CraneSim.VIEW;
+      for (const p of e.back) { const near = s.t >= p.fire ? (s.t - p.at) * p.v : -VIEW; for (const [a, b] of p.spans) { if (b - a < .05) continue; const c = p.big ? 1 : CraneSim.balls(b - a), wid = (b - a) / c; for (let i = 0; i < c && returned.length < 18; i++) { const x = a + wid * (i + .5); returned.push({ x, to: x * .9, z: s.z + near - p.skew * p.v * x, r: Math.min(p.big ? 1.02 : .4, wid * .47), t: 0, big: p.big }); } } }
+      if (!returned.length) pops = 0; burst(s.x, .3, s.z - .4, 30, 2.4); shake = .6; },
+    star(s, x) { for (let i = 0; i < 2; i++) burst(x, .5, s.z, 7, 1.1); },
+    bolt(k = 1) { flash = k; }, thump(k) { shake = Math.max(shake, k); }, clear() { for (const o of spots) o.visible = false; pp.fill(-50); shake = flash = 0; hop = pulp = flapT = 0; returned = []; for (const g of [...minis, boss]) g.gone = 0; boss.z = END - 14.5; } };
 };

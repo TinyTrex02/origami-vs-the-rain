@@ -34,6 +34,7 @@ function play(storm, bot, hits) {
       const target = chooseTarget(sim, bot);
       if (Math.random() >= bot.lapse) input = Math.max(-1, Math.min(1, (target - sim.x - sim.wind * 0.2) * 7));
     }
+    if (bot && sim.danger && sim.charge >= sim.cfg.stars && Math.random() < 0.05) sim.flap();
     sim.step(1 / 60, input);
     for (const e of sim.events) if (e.type === 'hit') hits[sim.section]++;
     sim.events.length = 0;
@@ -43,8 +44,8 @@ function play(storm, bot, hits) {
 
 for (const storm of Object.keys(STORMS)) for (const [name, bot] of Object.entries(BOTS)) {
   const hits = [0, 0, 0, 0, 0, 0];
-  let wins = 0, cm = 0;
-  for (let i = 0; i < RUNS; i++) { const s = play(storm, bot, hits); if (s.over === 'home') wins++; cm += s.d; }
+  let wins = 0, cm = 0, stars = 0, pops = 0;
+  for (let i = 0; i < RUNS; i++) { const s = play(storm, bot, hits); if (s.over === 'home') wins++; cm += s.d; stars += s.picked; pops += s.popped; }
   console.log(storm.padEnd(8), name.padEnd(8), `win ${Math.round(100 * wins / RUNS)}%`.padEnd(9),
-    `avg ${Math.round(cm / RUNS)} cm`.padEnd(11), 'hits/section', hits.map(h => (h / RUNS).toFixed(1)).join(' '));
+    `avg ${Math.round(cm / RUNS)} cm`.padEnd(11), `stars ${(stars / RUNS).toFixed(0)} pops ${(pops / RUNS).toFixed(0)}`.padEnd(17), 'hits/section', hits.map(h => (h / RUNS).toFixed(1)).join(' '));
 }

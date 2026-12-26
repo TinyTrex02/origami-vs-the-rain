@@ -20,6 +20,11 @@ window.makeSound = function () {
     hit() { tone(190, 55, .28, .55, 0); hiss(700, .22, .5, 0, 'lowpass'); },
     pluck() { const f = 220 * 2 ** (scale[note] / 12); note = (note + [1, 2, 3, 5][Math.floor(Math.random() * 4)]) % scale.length; tone(f, f * .995, .9, .16, 0, 'triangle'); tone(f * 2.01, f * 2, .35, .05, 0); tone(95, 45, .16, .3, 0); },
     omen(dir) { hiss(900, .7, .12, dir * -.8, 'bandpass', .4); tone(330, 262, .5, .09, -dir * .8, 'triangle'); },
+    shoot(big) { tone(big ? 210 : 420, big ? 70 : 150, big ? .3 : .13, big ? .3 : .16, 0); hiss(big ? 500 : 1500, .1, .12, 0); },
+    star(n) { const f = 660 * 2 ** (scale[Math.min(7, n)] / 12); tone(f, f, .3, .16, 0, 'triangle'); tone(f * 2, f * 2, .18, .07, 0); },
+    ready() { [0, 7, 12].forEach((n, i) => setTimeout(() => tone(523 * 2 ** (n / 12), 523 * 2 ** (n / 12), .35, .14, 0, 'triangle'), 90 + i * 70)); },
+    flap() { hiss(700, .4, .7, 0, 'bandpass', .03); tone(120, 520, .3, .25, 0); },
+    pops(n) { for (let i = 0; i < n; i++) setTimeout(() => { tone(500 + i * 90, 1300 + i * 90, .09, .2, 0); hiss(2600, .06, .14, 0); }, i * 65); },
     thunder() { hiss(130, 2.6, .9, 0, 'lowpass', .06); tone(60, 30, 1.6, .3, 0); },
     home() { [0, 5, 7, 12, 17].forEach((n, i) => setTimeout(() => tone(330 * 2 ** (n / 12), 330 * 2 ** (n / 12), 1.4, .16, 0, 'triangle'), i * 150)); },
     pulp() { [7, 5, 1, 0].forEach((n, i) => setTimeout(() => tone(165 * 2 ** (n / 12), 163 * 2 ** (n / 12), .9, .2, 0, 'triangle'), i * 240)); hiss(400, 1.2, .4, 0, 'lowpass', .1); } };
